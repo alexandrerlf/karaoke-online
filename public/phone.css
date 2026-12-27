@@ -50,10 +50,11 @@ button:active, a.primary:active { transform: scale(.97); }
 #helper { margin-top: 1.25rem; background: rgba(255,244,232,.08); border-radius: 1.5rem; padding: 1.35rem; }
 #helper ol { list-style: decimal; padding-left: 1.3rem; margin: .75rem 0 1.25rem; }
 #helper .secondary { margin-top: .75rem; }
-.row { display: flex; align-items: center; gap: .9rem; padding: .7rem 0; }
-.row img { flex: none; width: 6.4rem; aspect-ratio: 16/9; object-fit: cover; border-radius: .7rem; background: var(--vinho); }
+.row { display: flex; align-items: center; gap: .75rem; padding: .7rem 0; }
+.row img { flex: none; width: 5.2rem; aspect-ratio: 16/9; object-fit: cover; border-radius: .7rem; background: var(--vinho); }
 .row > div { flex: 1; min-width: 0; line-height: 1.3; }
-.row b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.tag { display: inline-block; background: var(--luz); color: var(--coxia); font-weight: 700; font-size: .8125rem; line-height: 1.2; padding: .2rem .6rem; border-radius: 1rem; margin-bottom: .3rem; }
+.row b { font-size: 1rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .row small { display: block; color: var(--po); font-size: .9375rem; }
 .row > button { flex: none; min-width: 3rem; padding: 0 .95rem; border-radius: 3rem; background: var(--luz); color: var(--coxia); }
 .row > button.soft { background: rgba(255,244,232,.12); color: var(--marfim); }
@@ -61,7 +62,7 @@ button:active, a.primary:active { transform: scale(.97); }
 .row .pos { width: 1.3rem; font-size: 1.5rem; color: var(--po); }
 .row .pts { font-size: 1.75rem; color: var(--luz); }
 .empty { color: var(--po); }
-nav { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; background: rgba(26,7,17,.94); padding: .4rem 1rem calc(.4rem + env(safe-area-inset-bottom)); }
+nav { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; background: var(--coxia); padding: .4rem 1rem calc(.4rem + env(safe-area-inset-bottom)); }
 nav button { position: relative; flex: 1; max-width: 9rem; padding: .35rem; font-size: .8125rem; color: var(--po); }
 nav svg { display: block; width: 1.6rem; height: 1.6rem; margin: 0 auto .1rem; }
 nav svg, .micBtn svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

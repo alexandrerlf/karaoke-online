@@ -165,9 +165,10 @@ function render() {
   if (screen === 'home') renderHome(cur);
 }
 
-function row({ videoId, title, detail, lead, tail }) {
+function row({ videoId, title, detail, tag, lead, tail }) {
   const li = el('li', 'row');
   const text = el('div', '');
+  if (tag) text.append(el('span', 'tag', tag));
   text.append(el('b', '', title), el('small', '', detail));
   li.append(...(lead ?? []), ...(videoId ? [art(new Image(), videoId)] : []), text, ...(tail ?? []));
   return li;
@@ -260,7 +261,7 @@ $('searchForm').onsubmit = async (e) => {
   $('searchStatus').textContent = data.error ?? (results.length ? '' : 'Nada encontrado. Tente só o nome da música.');
   // Cota esgotada ou busca fora do ar: o caminho pelo link continua valendo.
   if (data.error && canSearch && !/youtu\.?be/i.test(q)) showHelper(q);
-  $('results').replaceChildren(...results.map((v) => row({ ...v, detail: v.channel, tail: [rowButton('Cantar', v.title, '', (button) => {
+  $('results').replaceChildren(...results.map((v) => row({ ...v, detail: v.channel, tag: v.recommended && 'Recomendado', tail: [rowButton('Cantar', v.title, '', (button) => {
     if (pendingAdd) return;
     if (!send({ t: 'add', videoId: v.videoId, title: v.title })) return;
     pendingAdd = button;

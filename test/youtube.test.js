@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { lookupVideo, parseVideoId, searchVideos } from '../src/youtube.js';
+import { lookupVideo, parseVideoId, pickBest, searchVideos } from '../src/youtube.js';
 
 test('reconhece os formatos de link', () => {
   const id = 'dQw4w9WgXcQ';
@@ -35,4 +35,26 @@ test('vídeo que não pode ser incorporado é recusado; queda de rede não imped
   await assert.rejects(lookupVideo('x', { fetch: async () => new Response('', { status: 401 }) }), /não pode tocar/);
   const v = await lookupVideo('x', { fetch: async () => { throw new Error('rede'); } });
   assert.equal(v.title, 'Vídeo do YouTube');
+});
+
+test('mostra 5, com karaokê da música certa na frente e só ele recomendado', () => {
+  const v = (title, channel = 'Canal') => ({ videoId: title, title, channel });
+  const best = pickBest([
+    v('Chitãozinho & Xororó - Evidências [DVD Ao Vivo]'),
+    v('Menina Veneno Karaokê'),
+    v('Evidências - Karaokê'),
+    v('Evidências (Remastered)', 'Topic'),
+    v('EVIDENCIAS KARAOKE tom baixo'),
+    v('Outra coisa'),
+    v('Evidências', 'Karaokê Show'),
+  ], 'evidencias karaokê');
+  assert.equal(best.length, 5);
+  assert.deepEqual(best.slice(0, 3).map((b) => b.title),
+    ['Evidências - Karaokê', 'EVIDENCIAS KARAOKE tom baixo', 'Evidências']);
+  assert.deepEqual(best.map((b) => b.recommended), [true, false, false, false, false]);
+});
+
+test('sem nenhum karaokê, nada é recomendado', () => {
+  assert.equal(pickBest([{ videoId: 'a', title: 'Clipe oficial', channel: 'x' }], 'clipe')[0].recommended, false);
+  assert.deepEqual(pickBest([], 'x'), []);
 });
