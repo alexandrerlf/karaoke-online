@@ -234,6 +234,11 @@
     loadApi();
     render();
   };
+  /* Hospedagens gratuitas desligam o servidor sem visitas; a TV aberta conta como visita. */
+  setInterval(function () {
+    fetch('/healthz', { cache: 'no-store' }).catch(function () { /* a reconexão já avisa */ });
+  }, 5 * 60 * 1000);
+
   $('startBtn').focus();
   connect();
 })();

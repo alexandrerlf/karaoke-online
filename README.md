@@ -28,6 +28,10 @@ da rede local não basta. Use uma hospedagem que mantenha um processo Node ligad
 e aceite WebSocket (Render, Railway, Fly.io etc.); há um `Dockerfile`. Rode
 **uma única instância**: as salas ficam na memória e somem se o servidor reiniciar.
 
+Em hospedagens que desligam o servidor sem uso (como o plano gratuito do Render),
+a TV aberta faz uma visita a cada 5 minutos para mantê-lo ligado. Com a TV
+fechada, ele pode desligar e as salas se perdem.
+
 ## Como funciona a nota
 
 De 0 a 100, multiplicada pela participação (cantar em 35% da música já vale cheio):
