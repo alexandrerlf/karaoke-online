@@ -29,9 +29,11 @@ test('do pedido ao ranking e à próxima pessoa', () => {
   assert.equal(room.phase, 'result');
   assert.equal(room.ranking[0].singer, 'Ana');
   assert.ok(room.ranking[0].score > 80);
+  assert.deepEqual(Object.keys(room.publicState(0).parts), ['tune', 'steadiness', 'participation']);
   room.tick(31_000 + RESULT_MS);
   assert.equal(room.current.singer, 'Bia');
   assert.equal(room.score, 0);
+  assert.equal(room.publicState(0).parts, null);
 });
 
 test('celular que volta com o token continua pontuando', () => {

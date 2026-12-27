@@ -83,6 +83,12 @@ nav [aria-current] { color: var(--luz); }
 #level.voice { background: var(--veludo); box-shadow: 0 0 3rem rgba(255,125,140,.5); }
 #live { position: relative; font-size: 5rem; }
 .full #final { font-size: 10rem; line-height: 1; color: var(--luz); }
+#parts { width: 100%; text-align: left; background: rgba(26,7,17,.6); border-radius: 1.5rem; padding: .5rem 1.25rem; }
+#parts div { display: flex; align-items: center; padding: .7rem 0 .9rem; position: relative; }
+#parts div::after { content: ''; position: absolute; left: 0; right: 0; bottom: .35rem; height: .3rem; border-radius: 1rem; background: linear-gradient(90deg, var(--luz) var(--n, 0%), rgba(255,244,232,.18) var(--n, 0%)); }
+#parts dt { flex: 1; font-weight: 700; line-height: 1.25; }
+#parts small { display: block; font-weight: 400; font-size: .875rem; color: var(--po); }
+#parts dd { font-weight: 700; font-size: 1.25rem; }
 #finalStars { font-size: 2.25rem; line-height: 1; margin-bottom: 1rem; }
 @media (prefers-reduced-motion: reduce) { .micBtn, #toast { animation: none; } #ring { transition: none; } }
 
@@ -94,7 +100,7 @@ nav [aria-current] { color: var(--luz); }
   .micBtn { width: 8.5rem; height: 8.5rem; font-size: 1.1875rem; }
   .micBtn svg { width: 2.5rem; height: 2.5rem; }
   #join h1 { font-size: 2.75rem; }
-  .full #final { font-size: 8rem; }
+  .full #final { font-size: 6.5rem; }
   #meter { width: min(66vw, 42vh); }
   #live { font-size: 4rem; }
 }

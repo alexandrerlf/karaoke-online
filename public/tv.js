@@ -206,6 +206,7 @@
     $('resultWho').textContent = cur.singer + ' cantou ' + cur.title;
     $('resultPhrase').textContent = '';
     $('resultPlace').textContent = '';
+    renderParts();
     var stars = $('resultStars');
     stars.textContent = '';
     for (var i = 0; i < 5; i++) {
@@ -228,10 +229,27 @@
       if (p < 1) { setTimeout(count, 40); return; }
       $('resultPhrase').textContent = score >= 90 ? 'Uma estrela nasceu!' : score >= 75 ? 'Mandou muito bem!'
         : score >= 50 ? 'Segurou o palco!' : score >= 25 ? 'Valeu a coragem!' : 'Chegue mais perto do microfone!';
+      $('resultParts').className = 'shown';
       var place = state.ranking.map(function (r) { return r.id; }).indexOf(cur.id) + 1;
       if (place) $('resultPlace').textContent = place + 'º lugar da noite';
       if (score >= 75) celebrate();
     })();
+  }
+
+  function renderParts() {
+    var box = $('resultParts'), parts = state.parts;
+    box.className = '';
+    box.textContent = '';
+    if (!parts) return;
+    [['Afinação', parts.tune], ['Constância', parts.steadiness], ['Participação', parts.participation]].forEach(function (p) {
+      var item = el('div', 'part', ''), bar = el('i', '', ''), fill = el('i', '', '');
+      item.appendChild(el('span', '', p[0]));
+      item.appendChild(el('b', '', String(p[1])));
+      fill.style.width = p[1] + '%';
+      bar.appendChild(fill);
+      item.appendChild(bar);
+      box.appendChild(item);
+    });
   }
 
   var confetti = [];

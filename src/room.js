@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { computeScore, emptyBatch, FRAMES_PER_SEC } from '../public/scoring.js';
+import { computeScore, emptyBatch, FRAMES_PER_SEC, scoreParts } from '../public/scoring.js';
 
 export const CALL_MS = 90_000;
 export const RESULT_MS = 12_000;
@@ -26,6 +26,7 @@ export class Room {
   ranking = [];
   notice = '';
   score = 0;
+  parts = null; // detalhe da nota, só no resultado
   quality = 0; // quão bem foi o último lote, de 0 a 1
   startedAt = null;
   deadline = null;
@@ -156,6 +157,7 @@ export class Room {
       members: [...this.#members.values()].map((m) => m.name),
       notice: this.notice,
       score: this.score,
+      parts: this.parts,
       started: this.startedAt !== null,
       remainingMs: this.deadline === null ? null : Math.max(0, this.deadline - now),
     };
@@ -166,7 +168,9 @@ export class Room {
   }
 
   #finish(now) {
-    this.score = computeScore(this.#batch, (now - (this.startedAt ?? now)) / 1000);
+    const elapsedSec = (now - (this.startedAt ?? now)) / 1000;
+    this.score = computeScore(this.#batch, elapsedSec);
+    this.parts = scoreParts(this.#batch, elapsedSec);
     const { id, singer, title } = this.current;
     this.ranking = [...this.ranking, { id, singer, title, score: this.score }]
       .sort((a, b) => b.score - a.score)
@@ -178,6 +182,7 @@ export class Room {
   #next(now) {
     this.notice = '';
     this.score = 0;
+    this.parts = null;
     this.startedAt = null;
     this.current = this.queue.shift() ?? null;
     this.phase = this.current ? 'calling' : 'idle';

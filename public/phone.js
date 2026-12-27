@@ -159,6 +159,12 @@ function render() {
   }
   if (screen === 'result') {
     $('final').textContent = state.score;
+    $('parts').hidden = !state.parts;
+    for (const [id, key] of [['partTune', 'tune'], ['partSteady', 'steadiness'], ['partVoice', 'participation']]) {
+      const value = state.parts?.[key] ?? 0;
+      $(id).textContent = value;
+      $(id).parentElement.style.setProperty('--n', `${value}%`);
+    }
     $('finalStars').innerHTML = Array.from({ length: 5 }, (_, i) =>
       `<svg viewBox="0 0 24 24" class="${state.score >= i * 20 + 10 ? 'on' : ''}"><path d="${STAR}"/></svg>`).join('');
   }

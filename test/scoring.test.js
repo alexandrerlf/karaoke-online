@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { computeScore, detectPitch, VoiceMeter } from '../public/scoring.js';
+import { computeScore, detectPitch, scoreParts, VoiceMeter } from '../public/scoring.js';
 
 const SR = 48000;
 const N = 2048;
@@ -57,4 +57,12 @@ test('som constante de fundo deixa de contar como voz', () => {
   for (let i = 0; i < 40; i++) meter.push(buf, SR);
   assert.equal(meter.push(buf, SR).voiced, false);
   assert.equal(meter.push(buf.map((x) => x * 6), SR).voiced, true);
+});
+
+test('o detalhe explica a nota', () => {
+  const batch = { frames: 1000, voiced: 175, steady: 63, cx: 35, cy: 0 };
+  const parts = scoreParts(batch, 50);
+  assert.deepEqual(parts, { tune: 40, steadiness: 60, participation: 50 });
+  assert.equal(computeScore(batch, 50), Math.round(0.5 * (20 + 0.5 * 40 + 0.3 * 60)));
+  assert.deepEqual(scoreParts(sing(5, () => 0), 5), { tune: 0, steadiness: 0, participation: 0 });
 });

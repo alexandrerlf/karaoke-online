@@ -93,13 +93,27 @@ export const FRAMES_PER_SEC = 20;
 // Cantar em 35% da música já vale participação cheia: há introdução, solos e pausas.
 const FULL_PARTICIPATION = 0.35;
 
-/** Nota de 0 a 100 a partir dos contadores acumulados. */
-export function computeScore(b, elapsedSec) {
-  if (!b.voiced) return 0;
+/** As três partes da nota, cada uma de 0 a 1. */
+function measure(b, elapsedSec) {
+  if (!b.voiced) return { tune: 0, steadiness: 0, participation: 0 };
   // O tempo decorrido impede nota alta com só alguns segundos enviados.
   const frames = Math.max(b.frames, elapsedSec * FRAMES_PER_SEC * 0.5, 1);
-  const participation = Math.min(1, b.voiced / frames / FULL_PARTICIPATION);
-  const tune = Math.min(1, Math.hypot(b.cx, b.cy) / b.voiced / 0.5);
-  const steadiness = Math.min(1, b.steady / b.voiced / 0.6);
+  return {
+    tune: Math.min(1, Math.hypot(b.cx, b.cy) / b.voiced / 0.5),
+    steadiness: Math.min(1, b.steady / b.voiced / 0.6),
+    participation: Math.min(1, b.voiced / frames / FULL_PARTICIPATION),
+  };
+}
+
+/** Nota de 0 a 100 a partir dos contadores acumulados. */
+export function computeScore(b, elapsedSec) {
+  const { tune, steadiness, participation } = measure(b, elapsedSec);
   return Math.round(100 * participation * (0.2 + 0.5 * tune + 0.3 * steadiness));
+}
+
+/** O detalhe da nota, de 0 a 100 em cada parte, para mostrar no resultado. */
+export function scoreParts(b, elapsedSec) {
+  return Object.fromEntries(
+    Object.entries(measure(b, elapsedSec)).map(([name, value]) => [name, Math.round(100 * value)]),
+  );
 }
