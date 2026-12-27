@@ -241,7 +241,7 @@
     box.className = '';
     box.textContent = '';
     if (!parts) return;
-    [['Afinação', parts.tune], ['Constância', parts.steadiness], ['Participação', parts.participation]].forEach(function (p) {
+    [['Afinação', parts.tune], ['Constância', parts.steadiness], ['Variedade', parts.variety], ['Participação', parts.participation]].forEach(function (p) {
       var item = el('div', 'part', ''), bar = el('i', '', ''), fill = el('i', '', '');
       item.appendChild(el('span', '', p[0]));
       item.appendChild(el('b', '', String(p[1])));

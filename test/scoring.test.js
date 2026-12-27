@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { computeScore, detectPitch, scoreParts, VoiceMeter } from '../public/scoring.js';
+import { computeScore, detectPitch, emptyBatch, scoreParts, VoiceMeter } from '../public/scoring.js';
+import * as voices from './voices.js';
 
 const SR = 48000;
 const N = 2048;
@@ -60,9 +61,43 @@ test('som constante de fundo deixa de contar como voz', () => {
 });
 
 test('o detalhe explica a nota', () => {
-  const batch = { frames: 1000, voiced: 175, steady: 63, cx: 35, cy: 0 };
-  const parts = scoreParts(batch, 50);
-  assert.deepEqual(parts, { tune: 40, steadiness: 60, participation: 50 });
-  assert.equal(computeScore(batch, 50), Math.round(0.5 * (20 + 0.5 * 40 + 0.3 * 60)));
-  assert.deepEqual(scoreParts(sing(5, () => 0), 5), { tune: 0, steadiness: 0, participation: 0 });
+  // concentração 0,34 -> afinação 0,4; 63 de 175 quadros -> constância 0,8; 3 semitons -> variedade 0,5
+  const batch = { frames: 1000, voiced: 175, tuned: 100, steady: 63, cx: 34, cy: 0, notes: { 60: 30, 62: 20, 64: 8, 65: 5 } };
+  assert.deepEqual(scoreParts(batch, 50), { tune: 40, steadiness: 80, variety: 50, participation: 50 });
+  assert.equal(computeScore(batch, 50), Math.round(50 * (0.1 + 0.9 * 0.4 * (0.65 + 0.35 * 0.8)) * 0.7));
+  assert.deepEqual(scoreParts(emptyBatch(), 5), { tune: 0, steadiness: 0, variety: 0, participation: 0 });
+});
+
+const focus = (b) => Math.hypot(b.cx, b.cy) / b.tuned;
+
+test('vibrato e escorregada no ataque não borram a afinação', () => {
+  assert.ok(focus(voices.sing(10, voices.melody({ vib: 50 }))) >= 0.7);
+  assert.ok(focus(voices.sing(10, voices.melody({ scoop: 1.2 }))) >= 0.9);
+});
+
+test('cada nota sustentada entra no seu semitom', () => {
+  const b = voices.sing(10, voices.melody());
+  assert.deepEqual(Object.keys(b.notes).filter((k) => b.notes[k] >= 6), ['60', '62', '64', '65', '67']);
+  assert.equal(Object.values(b.notes).reduce((x, y) => x + y), b.steady);
+});
+
+test('dividir em lotes não perde nem duplica quadros', () => {
+  const voice = voices.melody({ vib: 30 });
+  const whole = voices.sing(10, voice);
+  const meter = new VoiceMeter();
+  const sum = emptyBatch();
+  let n = 0;
+  const collect = () => {
+    const { notes, ...rest } = meter.take();
+    for (const [k, v] of Object.entries(rest)) sum[k] += v;
+    for (const [k, v] of Object.entries(notes)) sum.notes[k] = (sum.notes[k] ?? 0) + v;
+  };
+  for (const frame of voices.frames(10, voice)) {
+    meter.push(frame, voices.SR);
+    if (++n % 10 === 0) collect();
+  }
+  collect();
+  for (const k of ['frames', 'voiced', 'tuned', 'steady']) assert.equal(sum[k], whole[k], k);
+  assert.ok(Math.abs(sum.cx - whole.cx) < 1e-6);
+  assert.deepEqual(sum.notes, whole.notes);
 });

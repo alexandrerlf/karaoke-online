@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { computeScore, scoreParts } from '../public/scoring.js';
+import { hum, melody, randomNotes, sing, speech } from './voices.js';
+
+const SEC = 60;
+const score = (voice) => computeScore(sing(SEC, voice), SEC);
+
+test('zumbido numa nota só fica em 45 ou menos, com ou sem vibrato', () => {
+  for (const vib of [0, 50]) {
+    const s = score(hum(vib));
+    assert.ok(s <= 45, `vibrato ${vib}: ${s}`);
+  }
+});
+
+test('notas aleatórias ficam em 30 ou menos', () => {
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const s = score(randomNotes(seed));
+    assert.ok(s <= 30, `semente ${seed}: ${s}`);
+  }
+});
+
+test('fala fica em 30 ou menos', () => {
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const s = score(speech(seed));
+    assert.ok(s <= 30, `semente ${seed}: ${s}`);
+  }
+});
+
+test('silêncio vale 0 em tudo', () => {
+  const batch = sing(SEC, () => null);
+  assert.equal(computeScore(batch, SEC), 0);
+  assert.deepEqual(scoreParts(batch, SEC), { tune: 0, steadiness: 0, variety: 0, participation: 0 });
+});
+
+test('variedade não salva quem cantou só um trecho', () => {
+  assert.ok(computeScore(sing(8, melody()), 180) < 30);
+});

@@ -1,0 +1,67 @@
+// Vozes sintéticas compartilhadas pelos testes da nota. Tudo com semente fixa.
+import { VoiceMeter } from '../public/scoring.js';
+
+export const SR = 48000;
+export const N = 2048;
+const HOP = SR / 20;
+const MELODY = [60, 62, 64, 65, 67, 65, 64, 62];
+
+export function seeded(seed) {
+  let state = seed * 7919 + 13;
+  const random = () => (state = (state * 16807) % 2147483647) / 2147483647;
+  const gauss = () => Math.sqrt(-2 * Math.log(random())) * Math.cos(2 * Math.PI * random());
+  return { random, gauss };
+}
+
+/** Transforma noteAt(t), em semitons MIDI ou null no silêncio, em quadros de áudio. */
+export function* frames(seconds, noteAt, amp = 0.2) {
+  const audio = new Float32Array(seconds * SR + N);
+  let phase = 0;
+  for (let i = 0; i < seconds * SR; i++) {
+    const note = noteAt(i / SR);
+    if (note === null) continue;
+    phase += (2 * Math.PI * 440 * 2 ** ((note - 69) / 12)) / SR;
+    audio[i] = amp * (Math.sin(phase) + 0.5 * Math.sin(2 * phase) + 0.3 * Math.sin(3 * phase));
+  }
+  for (let i = 0; i < seconds * SR; i += HOP) yield audio.subarray(i, i + N);
+}
+
+export function sing(seconds, noteAt) {
+  const meter = new VoiceMeter();
+  for (const frame of frames(seconds, noteAt)) meter.push(frame, SR);
+  return meter.take();
+}
+
+const vibrato = (cents) => (t) => (cents / 100) * Math.sin(2 * Math.PI * 5.5 * t);
+
+/** Melodia com opções de amador: erro por nota (semitons) e escorregada no ataque. */
+export function melody({ dur = 0.6, vib = 0, offset = 0, error = 0, scoop = 0, seed = 1 } = {}) {
+  const { gauss } = seeded(seed);
+  const errors = Array.from({ length: 600 }, () => error * gauss());
+  const wave = vibrato(vib);
+  return (t) => {
+    const i = Math.floor(t / dur);
+    const u = t % dur;
+    if (u > dur - 0.1) return null;
+    return MELODY[i % 8] + offset + errors[i] + wave(t) - (u < 0.12 ? scoop * (1 - u / 0.12) : 0);
+  };
+}
+
+export const hum = (vib = 0) => (t) => (t % 5 > 4.6 ? null : 60 + vibrato(vib)(t));
+
+export function randomNotes(seed, dur = 0.6) {
+  const { random } = seeded(seed);
+  const notes = Array.from({ length: 600 }, () => 55 + random() * 17);
+  return (t) => (t % dur > dur - 0.1 ? null : notes[Math.floor(t / dur)]);
+}
+
+/** Fala: sílabas de 0,28 s com o tom sempre escorregando. */
+export function speech(seed) {
+  const { random } = seeded(seed);
+  const syllables = Array.from({ length: 600 }, () => [48 + random() * 8, -5 + random() * 8]);
+  return (t) => {
+    const i = Math.floor(t / 0.28);
+    const u = (t % 0.28) / 0.28;
+    return i % 9 > 6 || u > 0.82 ? null : syllables[i][0] + syllables[i][1] * u + 0.6 * Math.sin(9 * t);
+  };
+}

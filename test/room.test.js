@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { CALL_MS, RESULT_MS, Room } from '../src/room.js';
 
 const VID = 'dQw4w9WgXcQ';
-const good = { frames: 20, voiced: 15, steady: 12, cx: 14, cy: 0 };
+const good = { frames: 20, voiced: 15, tuned: 14, steady: 14, cx: 13, cy: 0, notes: { 60: 3, 62: 3, 64: 3, 65: 3, 67: 2 } };
 
 function setup() {
   const room = new Room('ABCD');
@@ -29,7 +29,7 @@ test('do pedido ao ranking e à próxima pessoa', () => {
   assert.equal(room.phase, 'result');
   assert.equal(room.ranking[0].singer, 'Ana');
   assert.ok(room.ranking[0].score > 80);
-  assert.deepEqual(Object.keys(room.publicState(0).parts), ['tune', 'steadiness', 'participation']);
+  assert.deepEqual(Object.keys(room.publicState(0).parts), ['tune', 'steadiness', 'variety', 'participation']);
   room.tick(31_000 + RESULT_MS);
   assert.equal(room.current.singer, 'Bia');
   assert.equal(room.score, 0);
@@ -75,7 +75,13 @@ test('contadores absurdos são recusados', () => {
   assert.equal(room.addBatch(ana.id, good, 0), false, 'antes de o vídeo começar');
   room.tvStarted(room.current.id, 0);
   for (const bad of [null, {}, { ...good, frames: 1e9, voiced: 1e9 }, { ...good, cx: 500 },
-    { ...good, voiced: 21 }, { ...good, steady: '9' }, { ...good, cy: NaN }]) {
+    { ...good, voiced: 21 }, { ...good, steady: '9' }, { ...good, cy: NaN },
+    { ...good, tuned: 19 }, { ...good, tuned: -1 }, { ...good, voiced: 14.5 }, { ...good, steady: 17 }, { ...good, cx: 15 },
+    { ...good, notes: undefined }, { ...good, notes: null }, { ...good, notes: [14] }, { ...good, notes: 'abc' },
+    { ...good, notes: { 36: 1 } }, { ...good, notes: { 85: 1 } }, { ...good, notes: { '060': 1 } }, { ...good, notes: { 60.5: 1 } },
+    { ...good, notes: JSON.parse('{"__proto__": 1}') }, { ...good, notes: { 60: -1 } }, { ...good, notes: { 60: 1.5 } },
+    { ...good, notes: { 60: 15 } }, { ...good, notes: { 60: '3' } },
+    { ...good, notes: Object.fromEntries(Array.from({ length: 21 }, (_, i) => [40 + i, 0])) }]) {
     assert.equal(room.addBatch(ana.id, bad, 1000), false);
   }
   assert.equal(room.score, 0);
@@ -113,4 +119,20 @@ test('limites de nome, vídeo e fila; só o dono remove', () => {
   assert.ok(room.queue.includes(item));
   room.remove(bia.id, item.id);
   assert.ok(!room.queue.includes(item));
+});
+
+test('nota que atravessa lotes e reconexão mantêm os semitons acumulados', () => {
+  const { room, ana } = setup();
+  room.ready(ana.id);
+  room.tvStarted(room.current.id, 0);
+  // O fim de uma nota pode trazer até 3 quadros pendentes e 1 estável do lote anterior.
+  assert.ok(room.addBatch(ana.id, { frames: 10, voiced: 1, tuned: 4, steady: 2, cx: 4, cy: 0, notes: { 60: 2 } }, 1000));
+  const one = (note) => ({ frames: 10, voiced: 8, tuned: 8, steady: 8, cx: 8, cy: 0, notes: { [note]: 8 } });
+  assert.ok(room.addBatch(ana.id, one(60), 2000));
+  const before = room.score;
+  const again = room.join('Ana', ana.token);
+  assert.ok(room.addBatch(again.id, one(62), 3000));
+  assert.ok(room.score > before, `${before} -> ${room.score}`);
+  room.tvEnded(room.current.id, 3000);
+  assert.equal(room.publicState(3000).parts.variety, 25);
 });

@@ -51,29 +51,29 @@ Os três ajustes:
 ### 1. Rastreador de notas no celular
 **Files:** `public/scoring.js`, `test/scoring.test.js`, criar `test/voices.js` (sintetizador compartilhado, semente fixa)
 **Produces:** `Batch = {frames, voiced, tuned, cx, cy, steady, notes}`; `notes` é `{[semitom MIDI]: quadros sustentados}`; `VoiceMeter.push/take` com as assinaturas atuais; `emptyBatch()`.
-- [ ] Testes que falham: vibrato de 50 cents concentra ≥ 0,7; escorregada de 1,2 semitom não reduz `hypot(cx,cy)/tuned` abaixo de 0,9; salto de 2 semitons abre nota nova; silêncio zera a janela; somar lotes de 10 em 10 quadros dá o mesmo total que um lote só (diferença ≤ 6 quadros, os pendentes do fim).
-- [ ] Implementar: janela de 7; zera no silêncio ou em salto acima de 1,5 semitom da mediana; contribuições dos primeiros 5 quadros ficam pendentes e são descartadas quando a nota chega ao 6º quadro, ou somadas se ela acabar antes.
-- [ ] Rodar e commitar.
+- [x] Testes que falham: vibrato de 50 cents concentra ≥ 0,7; escorregada de 1,2 semitom não reduz `hypot(cx,cy)/tuned` abaixo de 0,9; salto de 2 semitons abre nota nova; silêncio zera a janela; somar lotes de 10 em 10 quadros dá o mesmo total que um lote só.
+- [x] Implementar: janela de 7; zera no silêncio ou em salto acima de 1,5 semitom da mediana; contribuições dos primeiros 5 quadros ficam pendentes e são descartadas quando a nota chega ao 6º quadro, ou somadas se ela acabar antes.
+- [x] Rodar e commitar.
 
 ### 2. Cálculo e aceite
 **Files:** `public/scoring.js`, criar `test/scoring-accept.test.js` e `test/scoring-cheats.test.js` (dois arquivos para rodarem em paralelo)
 **Produces:** `TUNING`; `computeScore(batch, elapsedSec): number`; `scoreParts(batch, elapsedSec): {tune, steadiness, variety, participation}` (0 a 100)
-- [ ] Testes com áudio sintético de 60 s, passando pelo detector de tom: as seis linhas do aceite do PRD, com 5 sementes fixas para aleatórias e fala; melodia rápida ≥ 90; amador de 15 cents ≥ 70 e de 20 cents ≥ 40; Review Focus 4 e 5.
-- [ ] Implementar `100 x participação x (0,1 + 0,9 x afinação x (0,65 + 0,35 x constância)) x (0,4 + 0,6 x variedade)`.
-- [ ] Rodar e commitar.
+- [x] Testes com áudio sintético de 60 s, passando pelo detector de tom: as seis linhas do aceite do PRD, com 5 sementes fixas para aleatórias e fala; melodia rápida ≥ 90; amador de 15 cents ≥ 70 e de 20 cents ≥ 40; Review Focus 4 e 5.
+- [x] Implementar `100 x participação x (0,1 + 0,9 x afinação x (0,65 + 0,35 x constância)) x (0,4 + 0,6 x variedade)`.
+- [x] Rodar e commitar.
 
 ### 3. Validação no servidor
 **Files:** `src/room.js`, `test/room.test.js`, `test/server.test.js`
-- [ ] Testes que falham: Review Focus 1, 2 e 3; a nota sai dos totais acumulados.
-- [ ] Regras: inteiros, exceto `cx` e `cy`; `tuned <= voiced + 6`; `steady <= voiced + 1`; `hypot(cx,cy) <= tuned + 0,01`; `notes` é objeto simples com até 20 chaves inteiras de 37 a 84, valores inteiros positivos e soma `<= steady`. Qualquer falha recusa o lote.
-- [ ] `quality` ao vivo = `hypot(cx,cy) / tuned x voiced / frames`, limitada a 1.
-- [ ] Rodar e commitar.
+- [x] Testes que falham: Review Focus 1, 2 e 3; a nota sai dos totais acumulados.
+- [x] Regras: inteiros, exceto `cx` e `cy`; `tuned <= voiced + 3`; `steady <= voiced + 1`; `hypot(cx,cy) <= tuned + 0,01`; `notes` é objeto simples com até 20 chaves inteiras de 37 a 84, valores inteiros positivos e soma `<= steady`. Qualquer falha recusa o lote.
+- [x] `quality` ao vivo = `hypot(cx,cy) / tuned x voiced / frames`, limitada a 1.
+- [x] Rodar e commitar.
 
 ### 4. Variedade no resultado
 **Files:** `public/tv.js`, `public/tv.css`, `public/phone.html`, `public/phone.js`, `public/phone.css`, `README.md`
-- [ ] Mostrar "Variedade" (no celular: "passear por notas diferentes") na TV e no celular; caber em 1280x720, 390x844, 360x640 e 540x720.
-- [ ] README: fórmula nova, limites e onde calibrar.
-- [ ] Fluxo completo no navegador e capturas da TV (1280x720) e do celular (390x844).
+- [x] Mostrar "Variedade" (no celular: "passear por notas diferentes") na TV e no celular; caber em 1280x720, 390x844, 360x640 e 540x720.
+- [x] README: fórmula nova, limites e onde calibrar.
+- [x] Fluxo completo no navegador e capturas da TV (1280x720) e do celular (390x844).
 
 ## Testes atuais que mudam
 Dos 25, 22 ficam como estão. Três mudam porque a regra ou o formato do lote mudou:

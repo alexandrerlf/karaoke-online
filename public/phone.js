@@ -160,7 +160,7 @@ function render() {
   if (screen === 'result') {
     $('final').textContent = state.score;
     $('parts').hidden = !state.parts;
-    for (const [id, key] of [['partTune', 'tune'], ['partSteady', 'steadiness'], ['partVoice', 'participation']]) {
+    for (const [id, key] of [['partTune', 'tune'], ['partSteady', 'steadiness'], ['partVariety', 'variety'], ['partVoice', 'participation']]) {
       const value = state.parts?.[key] ?? 0;
       $(id).textContent = value;
       $(id).parentElement.style.setProperty('--n', `${value}%`);

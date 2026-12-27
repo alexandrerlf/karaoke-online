@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { computeScore, emptyBatch, FRAMES_PER_SEC, scoreParts } from '../public/scoring.js';
+import { CARRY, computeScore, emptyBatch, FRAMES_PER_SEC, NOTE_RANGE, scoreParts } from '../public/scoring.js';
 
 export const CALL_MS = 90_000;
 export const RESULT_MS = 12_000;
@@ -7,6 +7,7 @@ const MIN_SCORED_MS = 60_000;
 const MAX_MEMBERS = 100;
 const MAX_PER_MEMBER = 5;
 const MAX_QUEUE = 50;
+const MAX_SEMITONES = 20; // por lote
 
 const newId = () => randomBytes(9).toString('base64url');
 
@@ -17,6 +18,21 @@ function clean(text, max) {
   return typeof text === 'string'
     ? [...text.replace(/[\p{Cc}\s]+/gu, ' ').trim()].slice(0, max).join('')
     : '';
+}
+
+/** Semitons de um lote como [semitom, quadros], ou null se algo não fizer sentido. */
+function readNotes(raw, steady) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const notes = Object.entries(raw);
+  if (notes.length > MAX_SEMITONES) return null;
+  const [low, high] = NOTE_RANGE;
+  let total = 0;
+  for (const [semitone, frames] of notes) {
+    if (!/^\d\d$/.test(semitone) || semitone < low || semitone > high) return null;
+    if (!Number.isInteger(frames) || frames < 1) return null;
+    total += frames;
+  }
+  return total <= steady ? notes : null;
 }
 
 export class Room {
@@ -118,22 +134,26 @@ export class Room {
   addBatch(memberId, raw, now) {
     if (this.phase !== 'playing' || this.startedAt === null) return false;
     if (this.current.singerId !== memberId || !raw) return false;
-    const values = ['frames', 'voiced', 'steady', 'cx', 'cy'].map((k) => raw[k]);
-    if (!values.every(Number.isFinite)) return false;
-    const [frames, voiced, steady, cx, cy] = values;
+    const { frames, voiced, tuned, steady, cx, cy } = raw;
+    if (![frames, voiced, tuned, steady].every((n) => Number.isInteger(n) && n >= 0)) return false;
+    if (!Number.isFinite(cx) || !Number.isFinite(cy)) return false;
     // Folga de 1 s para atrasos de rede; mais que isso não é tempo real.
     const maxFrames = ((now - this.#lastBatchAt) / 1000 + 1) * FRAMES_PER_SEC * 1.5;
-    if (frames < 0 || frames > maxFrames || voiced < 0 || voiced > frames) return false;
-    // "steady" pode incluir até 3 quadros do lote anterior.
-    if (steady < 0 || steady > voiced + 3 || Math.hypot(cx, cy) > voiced + 0.01) return false;
+    if (frames > maxFrames || voiced > frames) return false;
+    if (tuned > voiced + CARRY.tuned || steady > voiced + CARRY.steady) return false;
+    if (Math.hypot(cx, cy) > tuned + 0.01) return false;
+    const notes = readNotes(raw.notes, steady);
+    if (!notes) return false;
     this.#lastBatchAt = now;
     const b = this.#batch;
     b.frames += frames;
     b.voiced += voiced;
+    b.tuned += tuned;
     b.steady += steady;
     b.cx += cx;
     b.cy += cy;
-    this.quality = frames ? Math.min(1, Math.hypot(cx, cy) / frames) : 0;
+    for (const [semitone, count] of notes) b.notes[semitone] = (b.notes[semitone] ?? 0) + count;
+    this.quality = tuned && frames ? Math.min(1, (Math.hypot(cx, cy) / tuned) * (voiced / frames)) : 0;
     this.score = computeScore(b, (now - this.startedAt) / 1000);
     return true;
   }

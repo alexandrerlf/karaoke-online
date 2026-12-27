@@ -1,17 +1,44 @@
 // Análise da voz (no celular) e cálculo da nota (no servidor).
 
+export const FRAMES_PER_SEC = 20;
+
+/** Tudo o que se calibra na nota. Tempos em quadros (20 por segundo), distâncias em semitons. */
+export const TUNING = {
+  // Agrupar quadros em notas
+  window: 7, // quadros usados para achar o centro de uma nota
+  minWindow: 3, // com menos que isso ainda não há centro
+  jump: 1.5, // distância da mediana que abre uma nota nova
+  attack: 3, // quadros iniciais ignorados nas notas longas (escorregada)
+  steadyDelta: 0.35, // variação máxima do centro numa nota sustentada
+  steadyRun: 2, // quadros seguidos para contar como sustentada
+  // Transformar contadores em partes de 0 a 1
+  tuneFloor: 0.1, // concentração que poucas notas ao acaso já alcançam
+  tuneFull: 0.7,
+  steadyFull: 0.45,
+  semitoneFrames: 6, // quadros sustentados para um semitom contar na variedade
+  varietyFull: 5, // semitons distintos para variedade cheia
+  participationFull: 0.35, // há introdução, solos e pausas
+  // Pesos: quanto vale só cantar, e quanto constância e variedade seguram a nota
+  base: 0.1,
+  steadyWeight: 0.35,
+  varietyWeight: 0.6,
+};
+
 const MIN_HZ = 70;
 const MAX_HZ = 1000;
 const YIN_THRESHOLD = 0.15;
+/** Semitons MIDI que o detector alcança. */
+export const NOTE_RANGE = [37, 84];
 
 /** Frequência fundamental pelo método YIN, ou null se não houver nota clara. */
 export function detectPitch(buf, sampleRate) {
   const maxTau = Math.min(Math.floor(sampleRate / MIN_HZ), buf.length >> 1);
-  const minTau = Math.floor(sampleRate / MAX_HZ);
+  const minTau = Math.max(2, Math.floor(sampleRate / MAX_HZ));
   const window = buf.length - maxTau;
-  const d = new Float32Array(maxTau + 1);
-  d[0] = 1;
   let sum = 0;
+  let before = 1;
+  let here = 1;
+  // Para no primeiro vale abaixo do limiar: as defasagens maiores não importam.
   for (let tau = 1; tau <= maxTau; tau++) {
     let diff = 0;
     for (let i = 0; i < window; i++) {
@@ -19,31 +46,94 @@ export function detectPitch(buf, sampleRate) {
       diff += x * x;
     }
     sum += diff;
-    d[tau] = sum > 0 ? (diff * tau) / sum : 1;
-  }
-  for (let tau = Math.max(2, minTau); tau < maxTau; tau++) {
-    if (d[tau] >= YIN_THRESHOLD) continue;
-    while (tau + 1 < maxTau && d[tau + 1] < d[tau]) tau++;
-    const a = d[tau - 1], b = d[tau], c = d[tau + 1];
-    const curve = a + c - 2 * b;
-    return sampleRate / (tau + (curve ? (a - c) / (2 * curve) : 0));
+    const next = sum > 0 ? (diff * tau) / sum : 1;
+    if (tau - 1 >= minTau && here < YIN_THRESHOLD && next >= here) {
+      const curve = before + next - 2 * here;
+      return sampleRate / (tau - 1 + (curve ? (before - next) / (2 * curve) : 0));
+    }
+    before = here;
+    here = next;
   }
   return null;
 }
 
+/**
+ * Contadores de um trecho: quadros ouvidos, com voz, com centro de nota (tuned)
+ * e sustentados (steady); cx e cy somam o desvio de cada centro em relação ao
+ * semitom como vetor, o que torna a nota independente da afinação do vídeo;
+ * notes conta os quadros sustentados em cada semitom MIDI.
+ */
 export function emptyBatch() {
-  return { frames: 0, voiced: 0, steady: 0, cx: 0, cy: 0 };
+  return { frames: 0, voiced: 0, tuned: 0, steady: 0, cx: 0, cy: 0, notes: {} };
 }
+
+/** Agrupa quadros em notas, neutralizando vibrato e escorregadas no ataque. */
+class NoteTracker {
+  #window = [];
+  #length = 0; // quadros da nota atual
+  #pending = []; // centros do ataque, ainda não contados
+  #center = null;
+  #run = 0;
+
+  /** A nota acabou. Nas curtas, o ataque é tudo o que há, então conta. */
+  end(batch) {
+    for (const center of this.#pending) this.#count(batch, center);
+    this.#window = [];
+    this.#length = 0;
+    this.#pending = [];
+    this.#center = null;
+    this.#run = 0;
+  }
+
+  push(note, batch) {
+    const { window, minWindow, jump, attack, steadyDelta, steadyRun } = TUNING;
+    if (this.#window.length) {
+      const sorted = [...this.#window].sort((a, b) => a - b);
+      if (Math.abs(note - sorted[sorted.length >> 1]) > jump) this.end(batch);
+    }
+    this.#window.push(note);
+    if (this.#window.length > window) this.#window.shift();
+    this.#length++;
+    const pastAttack = attack + minWindow;
+    if (this.#length === pastAttack) {
+      this.#window = this.#window.slice(-minWindow);
+      this.#pending = [];
+    }
+    if (this.#window.length < minWindow) return;
+
+    // O meio entre o ponto mais alto e o mais baixo anula o vai e vem do vibrato.
+    const center = (Math.max(...this.#window) + Math.min(...this.#window)) / 2;
+    const near = this.#center !== null && Math.abs(center - this.#center) < steadyDelta;
+    this.#run = near ? this.#run + 1 : 1;
+    this.#center = center;
+    if (this.#length < pastAttack) this.#pending.push(center);
+    else this.#count(batch, center);
+
+    if (this.#run < steadyRun) return;
+    const gained = this.#run === steadyRun ? steadyRun : 1;
+    const semitone = Math.round(center);
+    batch.steady += gained;
+    batch.notes[semitone] = (batch.notes[semitone] ?? 0) + gained;
+  }
+
+  #count(batch, center) {
+    const angle = 2 * Math.PI * center;
+    batch.tuned++;
+    batch.cx += Math.cos(angle);
+    batch.cy += Math.sin(angle);
+  }
+}
+
+/** Quanto um lote pode trazer de notas que começaram no lote anterior. */
+export const CARRY = { tuned: TUNING.attack, steady: TUNING.steadyRun - 1 };
 
 const MIN_LEVEL = 0.01;
 const MAX_GATE = 0.08;
 const FLOOR_FRAMES = 300; // ~15 s
-const STEADY_FRAMES = 4; // ~200 ms
 
 export class VoiceMeter {
   #levels = [];
-  #lastNote = null;
-  #run = 0;
+  #tracker = new NoteTracker();
   #batch = emptyBatch();
 
   /** Analisa um quadro. O piso de ruído acompanha o som da TV que vaza. */
@@ -64,20 +154,11 @@ export class VoiceMeter {
     batch.frames++;
     const hz = level >= gate ? detectPitch(buf, sampleRate) : null;
     if (!hz) {
-      this.#lastNote = null;
-      this.#run = 0;
+      this.#tracker.end(batch);
       return { level, voiced: false };
     }
-    const note = 69 + 12 * Math.log2(hz / 440);
-    const angle = 2 * Math.PI * (note - Math.round(note));
     batch.voiced++;
-    batch.cx += Math.cos(angle);
-    batch.cy += Math.sin(angle);
-    const near = this.#lastNote !== null && Math.abs(note - this.#lastNote) < 0.4;
-    this.#run = near ? this.#run + 1 : 1;
-    if (this.#run === STEADY_FRAMES) batch.steady += STEADY_FRAMES;
-    else if (this.#run > STEADY_FRAMES) batch.steady++;
-    this.#lastNote = note;
+    this.#tracker.push(69 + 12 * Math.log2(hz / 440), batch);
     return { level, voiced: true };
   }
 
@@ -89,26 +170,30 @@ export class VoiceMeter {
   }
 }
 
-export const FRAMES_PER_SEC = 20;
-// Cantar em 35% da música já vale participação cheia: há introdução, solos e pausas.
-const FULL_PARTICIPATION = 0.35;
+const clamp = (x) => Math.min(1, Math.max(0, x));
 
-/** As três partes da nota, cada uma de 0 a 1. */
+/** As quatro partes da nota, cada uma de 0 a 1. */
 function measure(b, elapsedSec) {
-  if (!b.voiced) return { tune: 0, steadiness: 0, participation: 0 };
+  if (!b.voiced) return { tune: 0, steadiness: 0, variety: 0, participation: 0 };
+  const t = TUNING;
+  const focus = b.tuned ? Math.hypot(b.cx, b.cy) / b.tuned : 0;
+  const semitones = Object.values(b.notes).filter((frames) => frames >= t.semitoneFrames).length;
   // O tempo decorrido impede nota alta com só alguns segundos enviados.
   const frames = Math.max(b.frames, elapsedSec * FRAMES_PER_SEC * 0.5, 1);
   return {
-    tune: Math.min(1, Math.hypot(b.cx, b.cy) / b.voiced / 0.5),
-    steadiness: Math.min(1, b.steady / b.voiced / 0.6),
-    participation: Math.min(1, b.voiced / frames / FULL_PARTICIPATION),
+    tune: clamp((focus - t.tuneFloor) / (t.tuneFull - t.tuneFloor)),
+    steadiness: clamp(b.steady / b.voiced / t.steadyFull),
+    variety: clamp((semitones - 1) / (t.varietyFull - 1)),
+    participation: clamp(b.voiced / frames / t.participationFull),
   };
 }
 
 /** Nota de 0 a 100 a partir dos contadores acumulados. */
 export function computeScore(b, elapsedSec) {
-  const { tune, steadiness, participation } = measure(b, elapsedSec);
-  return Math.round(100 * participation * (0.2 + 0.5 * tune + 0.3 * steadiness));
+  const { tune, steadiness, variety, participation } = measure(b, elapsedSec);
+  const t = TUNING;
+  const singing = t.base + (1 - t.base) * tune * (1 - t.steadyWeight + t.steadyWeight * steadiness);
+  return Math.round(100 * participation * singing * (1 - t.varietyWeight + t.varietyWeight * variety));
 }
 
 /** O detalhe da nota, de 0 a 100 em cada parte, para mostrar no resultado. */

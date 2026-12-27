@@ -34,15 +34,25 @@ fechada, ele pode desligar e as salas se perdem.
 
 ## Como funciona a nota
 
-De 0 a 100, multiplicada pela participação (cantar em 35% da música já vale cheio):
+O celular mede o tom da voz 20 vezes por segundo, agrupa em notas e envia só
+contadores. O servidor calcula quatro partes, mostradas no resultado:
 
-- 50% afinação: notas consistentes entre si, mesmo que o vídeo esteja em outro tom
-- 30% constância: notas sustentadas
-- 20% por cantar
+- **Afinação:** se as notas caem em cheio ou "entre" uma e outra, mesmo que o vídeo esteja em outro tom. Vibrato e a escorregada no começo da nota não atrapalham.
+- **Constância:** quanto da voz são notas sustentadas.
+- **Variedade:** quantas notas diferentes apareceram; cinco já valem o máximo. Cantarolar uma nota só fica perto de 40.
+- **Participação:** quanto da música foi cantado; 35% já vale o máximo.
+
+`100 x participação x (0,1 + 0,9 x afinação x (0,65 + 0,35 x constância)) x (0,4 + 0,6 x variedade)`
 
 O YouTube não informa a melodia, então **a nota não verifica se você cantou a
-música certa**. O som da TV captado pelo celular é descontado por um limite de
-volume; o celular perto da boca ajuda muito.
+música certa**. Por isso também não há como separar quem desafina muito (cerca
+de 30 cents por nota ou mais) de quem chuta notas, e músicas com notas muito
+rápidas e emendadas saem com nota injustamente baixa. O som da TV captado pelo
+celular é descontado por um limite de volume; o celular perto da boca ajuda muito.
+
+Para calibrar, mude só `TUNING`, em `public/scoring.js`, e rode `npm test`: os
+testes cantam com vozes sintéticas (afinada, com vibrato, amadora, zumbido, fala,
+notas aleatórias e silêncio).
 
 Encerrar pelo celular antes de um minuto não gera nota. Quem é chamado tem 90
 segundos para tocar em "Cantar".
