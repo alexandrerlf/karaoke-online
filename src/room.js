@@ -1,0 +1,183 @@
+import { randomBytes } from 'node:crypto';
+import { computeScore, emptyBatch, FRAMES_PER_SEC } from '../public/scoring.js';
+
+export const CALL_MS = 90_000;
+export const RESULT_MS = 12_000;
+const MIN_SCORED_MS = 60_000;
+const MAX_MEMBERS = 100;
+const MAX_PER_MEMBER = 5;
+const MAX_QUEUE = 50;
+
+const newId = () => randomBytes(9).toString('base64url');
+
+/** Erro cuja mensagem pode ser mostrada a quem está usando. */
+export class RoomError extends Error {}
+
+function clean(text, max) {
+  return typeof text === 'string'
+    ? [...text.replace(/[\p{Cc}\s]+/gu, ' ').trim()].slice(0, max).join('')
+    : '';
+}
+
+export class Room {
+  phase = 'idle'; // idle | calling | playing | result
+  current = null;
+  queue = [];
+  ranking = [];
+  notice = '';
+  score = 0;
+  startedAt = null;
+  deadline = null;
+  #members = new Map(); // token -> { id, name }
+  #batch = emptyBatch();
+  #lastBatchAt = 0;
+
+  constructor(code) {
+    this.code = code;
+    this.key = newId();
+  }
+
+  join(name, token) {
+    name = clean(name, 20);
+    if (!name) throw new RoomError('Digite seu nome.');
+    const known = this.#members.get(token);
+    if (known) {
+      known.name = name;
+      return { ...known, token };
+    }
+    if (this.#members.size >= MAX_MEMBERS) throw new RoomError('A sala está cheia.');
+    const member = { id: newId(), name };
+    token = newId();
+    this.#members.set(token, member);
+    return { ...member, token };
+  }
+
+  add(memberId, videoId, title, now) {
+    const member = [...this.#members.values()].find((m) => m.id === memberId);
+    if (!member) throw new RoomError('Entre na sala de novo.');
+    if (!/^[\w-]{11}$/.test(videoId)) throw new RoomError('Esse vídeo não é válido.');
+    if (this.queue.length >= MAX_QUEUE) throw new RoomError('A fila está cheia.');
+    if (this.queue.filter((i) => i.singerId === memberId).length >= MAX_PER_MEMBER) {
+      throw new RoomError(`Você já tem ${MAX_PER_MEMBER} músicas na fila.`);
+    }
+    this.queue.push({
+      id: newId(),
+      videoId,
+      title: clean(title, 120) || 'Vídeo do YouTube',
+      singerId: memberId,
+      singer: member.name,
+    });
+    if (this.phase === 'idle') this.#next(now);
+  }
+
+  remove(memberId, itemId) {
+    this.queue = this.queue.filter((i) => i.id !== itemId || i.singerId !== memberId);
+  }
+
+  ready(memberId) {
+    if (this.phase !== 'calling' || this.current.singerId !== memberId) return;
+    this.phase = 'playing';
+    this.deadline = null;
+    this.startedAt = null;
+    this.score = 0;
+    this.#batch = emptyBatch();
+  }
+
+  /** Quem canta encerra; depois de um minuto de música ainda recebe a nota. */
+  skip(memberId, now) {
+    if (!['calling', 'playing'].includes(this.phase) || this.current.singerId !== memberId) return;
+    if (this.startedAt !== null && now - this.startedAt >= MIN_SCORED_MS) this.#finish(now);
+    else this.#next(now);
+  }
+
+  tvSkip(itemId, now) {
+    if (this.current?.id === itemId) this.#next(now);
+  }
+
+  tvStarted(itemId, now) {
+    if (this.#isPlaying(itemId) && this.startedAt === null) {
+      this.startedAt = now;
+      this.#lastBatchAt = now;
+    }
+  }
+
+  tvEnded(itemId, now) {
+    if (this.#isPlaying(itemId)) this.#finish(now);
+  }
+
+  tvFailed(itemId, now) {
+    if (!this.#isPlaying(itemId)) return;
+    const { title } = this.current;
+    this.#next(now);
+    this.notice = `“${title}” não pode tocar aqui. Escolha outra versão.`;
+  }
+
+  /** Acumula contadores do celular; devolve se foram aceitos. */
+  addBatch(memberId, raw, now) {
+    if (this.phase !== 'playing' || this.startedAt === null) return false;
+    if (this.current.singerId !== memberId || !raw) return false;
+    const values = ['frames', 'voiced', 'steady', 'cx', 'cy'].map((k) => raw[k]);
+    if (!values.every(Number.isFinite)) return false;
+    const [frames, voiced, steady, cx, cy] = values;
+    // Folga de 1 s para atrasos de rede; mais que isso não é tempo real.
+    const maxFrames = ((now - this.#lastBatchAt) / 1000 + 1) * FRAMES_PER_SEC * 1.5;
+    if (frames < 0 || frames > maxFrames || voiced < 0 || voiced > frames) return false;
+    // "steady" pode incluir até 3 quadros do lote anterior.
+    if (steady < 0 || steady > voiced + 3 || Math.hypot(cx, cy) > voiced + 0.01) return false;
+    this.#lastBatchAt = now;
+    const b = this.#batch;
+    b.frames += frames;
+    b.voiced += voiced;
+    b.steady += steady;
+    b.cx += cx;
+    b.cy += cy;
+    this.score = computeScore(b, (now - this.startedAt) / 1000);
+    return true;
+  }
+
+  /** Aplica prazos vencidos; devolve se algo mudou. */
+  tick(now) {
+    if (this.deadline === null || now < this.deadline) return false;
+    const missed = this.phase === 'calling' ? this.current.singer : null;
+    this.#next(now);
+    if (missed) this.notice = `${missed} não apareceu. A fila andou.`;
+    return true;
+  }
+
+  publicState(now) {
+    return {
+      code: this.code,
+      phase: this.phase,
+      current: this.current,
+      queue: this.queue,
+      ranking: this.ranking,
+      notice: this.notice,
+      score: this.score,
+      started: this.startedAt !== null,
+      remainingMs: this.deadline === null ? null : Math.max(0, this.deadline - now),
+    };
+  }
+
+  #isPlaying(itemId) {
+    return this.phase === 'playing' && this.current.id === itemId;
+  }
+
+  #finish(now) {
+    this.score = computeScore(this.#batch, (now - (this.startedAt ?? now)) / 1000);
+    const { id, singer, title } = this.current;
+    this.ranking = [...this.ranking, { id, singer, title, score: this.score }]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 10);
+    this.phase = 'result';
+    this.deadline = now + RESULT_MS;
+  }
+
+  #next(now) {
+    this.notice = '';
+    this.score = 0;
+    this.startedAt = null;
+    this.current = this.queue.shift() ?? null;
+    this.phase = this.current ? 'calling' : 'idle';
+    this.deadline = this.current ? now + CALL_MS : null;
+  }
+}

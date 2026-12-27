@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Karaokê</title>
+  <link rel="stylesheet" href="/base.css">
+  <link rel="stylesheet" href="/tv.css">
+</head>
+<body>
+  <main id="start" class="screen center">
+    <h1 class="huge">Karaokê</h1>
+    <button id="startBtn" class="btn">Aperte OK para ligar o som</button>
+    <p>Vai cantar pelo celular? <a href="/entrar">Entre por aqui</a></p>
+  </main>
+
+  <main id="lobby" class="screen lobby" hidden>
+    <section class="invite">
+      <h1 id="lobbyTitle"></h1>
+      <img id="qr" alt="QR code para entrar na sala">
+      <p>Aponte a câmera do celular</p>
+      <p>ou abra <b id="address"></b> e digite <b id="code" class="display"></b></p>
+    </section>
+    <section class="lists">
+      <h2>Ranking da noite</h2>
+      <ol id="ranking"></ol>
+    </section>
+  </main>
+
+  <main id="calling" class="screen center" hidden>
+    <p class="lead">Agora é a vez de</p>
+    <h1 id="callName" class="huge"></h1>
+    <p id="callTitle" class="lead"></p>
+    <p>Toque em “Cantar” no seu celular. <span id="callTime"></span></p>
+    <p id="upNext"></p>
+    <p class="corner">Para entrar: <b id="address2"></b>, sala <b id="code2"></b></p>
+  </main>
+
+  <main id="stage" class="stage" hidden>
+    <div id="video"><div id="player"></div></div>
+    <div class="strip">
+      <span id="stageName" class="display"></span>
+      <span id="stageRoom">Sala<br><b id="code3"></b></span>
+      <span id="stageScore" class="display"></span>
+    </div>
+  </main>
+
+  <main id="result" class="screen center" hidden>
+    <p id="resultWho" class="lead"></p>
+    <h1 id="resultScore" class="score"></h1>
+    <p id="resultPhrase" class="display phrase"></p>
+    <p id="resultPlace" class="lead"></p>
+  </main>
+
+  <p id="notice" role="status" hidden></p>
+  <button id="skip" hidden>Pular</button>
+  <script src="/tv.js"></script>
+</body>
+</html>

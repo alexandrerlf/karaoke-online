@@ -1,0 +1,31 @@
+body { min-height: 100vh; min-height: 100dvh; font-size: 1.0625rem; line-height: 1.5; }
+main { max-width: 34rem; margin: 0 auto; padding: 1.5rem 1.25rem calc(2rem + env(safe-area-inset-bottom)); }
+h1 { font-size: 2.25rem; margin-bottom: 1.5rem; }
+h2 { font-size: 1.5rem; margin: 2rem 0 .5rem; }
+label { display: block; font-weight: 700; margin-bottom: .4rem; }
+input { width: 100%; background: #fff; color: var(--contorno); border: 0; border-radius: .5rem; padding: .85rem 1rem; margin-bottom: 1.1rem; font-size: 1.125rem; }
+input::placeholder { color: #5a60a0; }
+#code { font-family: 'Paytone One', sans-serif; font-size: 2rem; letter-spacing: .2em; text-transform: uppercase; }
+button { min-height: 3rem; border-radius: .5rem; padding: .6rem 1.1rem; font-weight: 700; }
+:focus-visible { outline: 3px solid var(--letra); outline-offset: 3px; }
+.primary { background: var(--cantada); color: var(--contorno); width: 100%; font-size: 1.125rem; }
+.primary:disabled { opacity: .6; }
+.quiet { background: none; text-decoration: underline; text-underline-offset: .2em; }
+.big { font-size: 1.5rem; padding: 1.1rem; }
+
+#notice { position: sticky; top: 0; z-index: 1; background: var(--cantada); color: var(--contorno); font-weight: 700; padding: .75rem 1.25rem; }
+#now { background: var(--fundo); margin: -1.5rem -1.25rem 1.5rem; padding: .9rem 1.25rem; }
+#searchStatus { margin-top: .75rem; }
+#home li { display: flex; align-items: center; gap: .75rem; padding: .7rem 0; border-bottom: 1px solid #4650e0; }
+#home li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#home li small { display: block; color: var(--claro); font-size: .9375rem; }
+#home li button { flex: none; background: var(--fundo); }
+#home li.empty { color: var(--claro); border: 0; }
+
+.full { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1.25rem; text-align: center; }
+.full h1 { margin: 0; overflow-wrap: anywhere; }
+#meter { position: relative; width: 15rem; height: 15rem; display: grid; place-items: center; }
+#level { position: absolute; inset: 0; border-radius: 50%; background: var(--fundo); transform: scale(.6); transition: transform .08s linear, background .15s; }
+#level.voice { background: #ff2f7d; }
+#live { position: relative; font-size: 4.5rem; }
+#final { font-size: 9rem; }
