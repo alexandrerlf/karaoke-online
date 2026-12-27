@@ -104,7 +104,7 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
   .onPhone { display: block; }
   .screen { padding: 8vh 6vw; }
   .lead { font-size: 4.8vw; }
-  .title { font-size: 21vw; }
+  .title { font-size: 17vw; }
   .btn { font-size: 5vw; padding: 3.6vw 9vw; border-radius: 12vw; text-decoration: none; margin: 9vw 0 0; }
   #startBtn { background: none; color: var(--marfim); border: .4vw solid var(--po); box-shadow: none; margin: 4vw 0; }
   #light { background: radial-gradient(ellipse 95% 55% at 50% 44%, rgba(255,207,138,.26) 0, rgba(255,150,130,.1) 45%, rgba(26,7,17,.72) 100%); }

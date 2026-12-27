@@ -1,4 +1,4 @@
-# Karaokê online
+# Dó Ré Mico, karaokê online
 
 A TV abre o site e toca vídeos de karaokê do YouTube. Os convidados leem o QR
 code com o celular, põem músicas na fila e cantam nele: o celular é o microfone
