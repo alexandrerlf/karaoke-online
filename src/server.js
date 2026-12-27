@@ -17,6 +17,8 @@ const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // sem I, L e O, fáceis de confundir
 const MAX_ROOMS = 1000;
 const EMPTY_ROOM_MS = 30 * 60_000;
 const MAX_CACHE = 500;
+const REACTIONS = new Set(['👏', '🔥', '😍', '😂']);
+const REACTION_GAP_MS = 200;
 
 export function createApp({ youtubeKey, publicUrl, fetch = globalThis.fetch } = {}) {
   const rooms = new Map(); // código -> { room, sockets, emptySince }
@@ -140,7 +142,7 @@ export function createApp({ youtubeKey, publicUrl, fetch = globalThis.fetch } = 
         if (!entry) return send(ws, { t: 'gone' });
         const member = entry.room.join(msg.name, msg.token);
         attach(ws, entry, { role: 'phone', memberId: member.id });
-        send(ws, { t: 'joined', ...member });
+        send(ws, { t: 'joined', ...member, search: Boolean(youtubeKey) });
       } else return;
       return broadcast(ws.session.entry);
     }
@@ -149,8 +151,14 @@ export function createApp({ youtubeKey, publicUrl, fetch = globalThis.fetch } = 
     const { room } = entry;
     if (role === 'phone' && msg.t === 'batch') {
       if (room.addBatch(memberId, msg.batch, now)) {
-        for (const s of entry.sockets) send(s, { t: 'live', score: room.score });
+        for (const s of entry.sockets) send(s, { t: 'live', score: room.score, quality: room.quality });
       }
+      return;
+    }
+    if (role === 'phone' && msg.t === 'react') {
+      if (!REACTIONS.has(msg.emoji) || now - (ws.reactedAt ?? 0) < REACTION_GAP_MS) return;
+      ws.reactedAt = now;
+      for (const s of entry.sockets) if (s.session.role === 'tv') send(s, { t: 'react', emoji: msg.emoji });
       return;
     }
     const actions = role === 'tv' ? {

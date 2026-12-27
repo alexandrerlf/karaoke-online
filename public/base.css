@@ -1,24 +1,31 @@
-@font-face { font-family: 'Paytone One'; src: url('/fonts/paytone-one.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Gloock'; src: url('/fonts/gloock.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Figtree'; font-weight: 400; src: url('/fonts/figtree-400.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Figtree'; font-weight: 700; src: url('/fonts/figtree-700.woff2') format('woff2'); font-display: swap; }
 :root {
-  --tela: #1420c8;      /* azul de tela de vídeo */
-  --fundo: #0b1280;
-  --letra: #ffffff;
-  --cantada: #ffe100;   /* letra já cantada */
-  --claro: #c9d0ff;
-  --contorno: #050a4d;
+  --coxia: #1a0711;    /* bastidor escuro */
+  --vinho: #3d0c20;
+  --veludo: #931a3a;   /* cortina */
+  --luz: #ffcf8a;      /* refletor */
+  --blush: #ff7d8c;
+  --marfim: #fff4e8;
+  --po: #e2b9bb;       /* texto secundário */
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
-html { background: var(--tela); color: var(--letra); font-family: Figtree, sans-serif; }
-h1, h2, .display { font-family: 'Paytone One', Figtree, sans-serif; font-weight: 400; line-height: 1.1; }
+html { background: var(--coxia); color: var(--marfim); font-family: Figtree, sans-serif; }
+h1, h2, .display { font-family: Gloock, Georgia, serif; font-weight: 400; line-height: 1.08; }
 button, input { font: inherit; color: inherit; }
-button { cursor: pointer; border: 0; }
+button { cursor: pointer; border: 0; background: none; }
 ol { list-style: none; }
 
-/* A letra que se pinta: a camada amarela cobre a branca até --n %. */
-.wipe { position: relative; display: inline-block; white-space: nowrap; max-width: 100%; }
-.wipe > span { display: block; text-shadow: .05em .05em 0 var(--contorno); padding-bottom: .1em; }
-.wipe > .over { position: absolute; top: 0; left: 0; width: 0; overflow: hidden; color: var(--cantada); transition: width .5s linear; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+/* Veludo: dobras largas e estreitas sobrepostas para não parecer listra. */
+.velvet {
+  background-color: var(--veludo);
+  background-image:
+    linear-gradient(180deg, rgba(26,7,17,.55) 0, rgba(26,7,17,0) 30%, rgba(26,7,17,.75) 100%),
+    repeating-linear-gradient(90deg, rgba(26,7,17,.8) 0, rgba(26,7,17,0) 34px, rgba(255,140,150,.2) 52px, rgba(26,7,17,.1) 70px, rgba(26,7,17,.8) 96px),
+    repeating-linear-gradient(90deg, rgba(26,7,17,.45) 0, rgba(255,125,140,.12) 71px, rgba(26,7,17,.45) 157px);
+}
+.avatar { display: inline-block; flex: none; width: 2.4em; height: 2.4em; line-height: 2.4em; border-radius: 50%; text-align: center; font-weight: 700; color: var(--coxia); }
+.stars svg { width: 1em; height: 1em; fill: rgba(255,244,232,.2); }
+.stars svg.on { fill: var(--luz); }

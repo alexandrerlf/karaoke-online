@@ -11,6 +11,12 @@ let retry = null;
 let mic = null;
 let micBusy = false;
 let pendingAdd = null;
+let canSearch = false;
+let seenResult = null; // resultado que a pessoa já fechou
+
+const COLORS = ['#ffcf8a', '#ff7d8c', '#9fd8c8', '#c9b6ff', '#ffb199', '#a9d3ff'];
+const STAR = 'M12 2l3 6.6 7 .8-5.2 4.9 1.4 7.1L12 17.9 5.8 21.4l1.4-7.1L2 9.4l7-.8z';
+const IDEAS = ['Evidências', 'Garçom', 'Boate Azul', 'Anna Júlia', 'Como nossos pais', 'Tempo perdido', 'I Will Survive', 'Bohemian Rhapsody'];
 
 const store = {
   get(key) { try { return localStorage.getItem(key); } catch { return null; } },
@@ -28,6 +34,35 @@ function notice(text, sticky = false) {
   $('notice').textContent = text;
   $('notice').hidden = !text;
   if (text && !sticky) noticeTimer = setTimeout(() => { $('notice').hidden = true; }, 6000);
+}
+
+let toastTimer;
+function toast(text) {
+  clearTimeout(toastTimer);
+  $('toast').textContent = text;
+  $('toast').hidden = false;
+  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3500);
+}
+
+function el(tag, cls, text = '') {
+  const node = document.createElement(tag);
+  node.className = cls;
+  node.textContent = text;
+  return node;
+}
+function avatar(name) {
+  const node = el('span', 'avatar', name.charAt(0).toUpperCase());
+  const sum = [...Array(name.length).keys()].reduce((n, i) => n + name.charCodeAt(i), 0);
+  node.style.background = COLORS[sum % COLORS.length];
+  return node;
+}
+function art(img, videoId) {
+  if (img.dataset.id === videoId) return img;
+  img.dataset.id = videoId;
+  img.hidden = false;
+  img.onerror = () => { img.hidden = true; };
+  img.src = `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
+  return img;
 }
 
 /* Conexão */
@@ -60,6 +95,7 @@ function leave(message) {
 function onMessage(msg) {
   if (msg.t === 'joined') {
     me = msg;
+    canSearch = msg.search;
     store.set(`karaoke-${code}`, msg.token);
     store.set('karaoke-name', msg.name);
     if (location.pathname !== `/s/${code}`) history.replaceState(null, '', `/s/${code}`);
@@ -67,10 +103,16 @@ function onMessage(msg) {
   } else if (msg.t === 'state') {
     state = msg.state;
     render();
+    if (justAdded) {
+      justAdded = false;
+      const place = state.queue.findLastIndex?.((i) => i.singerId === me.id) ?? -1;
+      if (place >= 0) toast(place ? `Na fila! ${place + 1} músicas antes da sua.` : 'Na fila! A sua é a próxima.');
+    }
   } else if (msg.t === 'live') {
-    $('live').textContent = msg.score;
+    showScore(msg.score);
   } else if (msg.t === 'added') {
     settleAdd(true);
+    justAdded = true;
   } else if (msg.t === 'gone') {
     leave('Essa sala não existe mais. Digite o código que está na TV.');
   } else if (msg.t === 'error') {
@@ -83,72 +125,113 @@ function onMessage(msg) {
   }
 }
 
+let justAdded = false;
+
 /* Telas */
+function showScore(score) {
+  $('live').textContent = score;
+  $('ring').style.strokeDasharray = `${score} 100`;
+}
+
 function render() {
   const mine = me && state?.current?.singerId === me.id;
   const phase = state?.phase;
   const screen = !me || !state ? 'join'
     : mine && phase === 'calling' ? 'turn'
     : mine && phase === 'playing' ? 'singing'
-    : mine && phase === 'result' ? 'result' : 'home';
+    : mine && phase === 'result' && seenResult !== state.current.id ? 'result' : 'home';
   if ($(screen).hidden && screen === 'turn') navigator.vibrate?.([200, 100, 200]);
   for (const id of ['join', 'home', 'turn', 'singing', 'result']) $(id).hidden = id !== screen;
   if (screen !== 'singing' && screen !== 'turn') stopMic();
   if (screen === 'join') return;
 
   const cur = state.current;
-  if (screen === 'turn') $('turnTitle').textContent = cur.title;
+  if (screen === 'turn') {
+    $('turnTitle').textContent = cur.title;
+    art($('turnArt'), cur.videoId);
+  }
   if (screen === 'singing') {
     $('singTitle').textContent = cur.title;
-    $('live').textContent = state.score;
+    showScore(state.score);
     $('micOn').hidden = Boolean(mic);
     $('hint').textContent = !mic ? 'O microfone está desligado.'
       : state.started ? 'Cante perto do celular!' : 'Olhe para a TV: a música já vai começar.';
   }
-  if (screen === 'result') $('final').textContent = state.score;
+  if (screen === 'result') {
+    $('final').textContent = state.score;
+    $('finalStars').innerHTML = Array.from({ length: 5 }, (_, i) =>
+      `<svg viewBox="0 0 24 24" class="${state.score >= i * 20 + 10 ? 'on' : ''}"><path d="${STAR}"/></svg>`).join('');
+  }
   if (screen === 'home') renderHome(cur);
 }
 
-function row(title, detail, label, onClick) {
-  const li = document.createElement('li');
-  const text = document.createElement('div');
-  const small = document.createElement('small');
-  text.textContent = title;
-  small.textContent = detail;
-  text.append(small);
-  li.append(text);
-  if (label) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = label;
-    button.setAttribute('aria-label', `${label}: ${title}`);
-    button.onclick = () => onClick(button);
-    li.append(button);
-  }
+function row({ videoId, title, detail, lead, tail }) {
+  const li = el('li', 'row');
+  const text = el('div', '');
+  text.append(el('b', '', title), el('small', '', detail));
+  li.append(...(lead ?? []), ...(videoId ? [art(new Image(), videoId)] : []), text, ...(tail ?? []));
   return li;
+}
+function rowButton(label, title, cls, onClick) {
+  const button = el('button', cls, label);
+  button.type = 'button';
+  button.setAttribute('aria-label', `${label}: ${title}`);
+  button.onclick = () => onClick(button);
+  return button;
 }
 
 function renderHome(cur) {
-  $('now').textContent = cur
-    ? `${cur.singer} ${state.phase === 'calling' ? 'vai cantar' : state.phase === 'result' ? 'cantou' : 'está cantando'} ${cur.title}`
-    : 'Ninguém está cantando. Escolha uma música para começar.';
+  $('nowArt').hidden = !cur;
+  if (cur) art($('nowArt'), cur.videoId);
+  $('nowWho').textContent = cur
+    ? `${cur.singer} ${state.phase === 'calling' ? 'vai cantar' : state.phase === 'result' ? `tirou ${state.score} em` : 'está no palco com'}`
+    : 'O palco está livre';
+  $('nowTitle').textContent = cur?.title ?? 'Escolha uma música e comece a noite';
+  $('cheer').hidden = !cur;
+
+  $('badge').hidden = !state.queue.length;
+  $('badge').textContent = state.queue.length;
   $('queue').replaceChildren(...state.queue.map((item) => {
     const own = item.singerId === me.id;
-    return row(item.title, own ? 'Você' : item.singer, own && 'Tirar', () => send({ t: 'remove', itemId: item.id }));
+    return row({
+      ...item,
+      detail: own ? 'Você' : item.singer,
+      tail: own ? [rowButton('Tirar', item.title, 'soft', () => send({ t: 'remove', itemId: item.id }))] : [],
+    });
   }));
-  if (!state.queue.length) {
-    const li = document.createElement('li');
-    li.className = 'empty';
-    li.textContent = 'A fila está vazia.';
-    $('queue').append(li);
-  }
+  if (!state.queue.length) $('queue').append(el('li', 'empty', 'Ninguém esperando. A próxima música entra direto.'));
+  $('ranking').replaceChildren(...state.ranking.map((r, i) => row({
+    title: r.singer,
+    detail: r.title,
+    lead: [el('span', 'pos display', String(i + 1)), avatar(r.singer)],
+    tail: [el('span', 'pts display', String(r.score))],
+  })));
+  if (!state.ranking.length) $('ranking').append(el('li', 'empty', 'As notas aparecem aqui depois da primeira música.'));
+}
+
+for (const button of document.querySelectorAll('nav button')) {
+  button.onclick = () => {
+    for (const b of document.querySelectorAll('nav button')) {
+      const on = b === button;
+      $(b.dataset.tab).hidden = !on;
+      if (on) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    }
+    scrollTo(0, 0);
+  };
+}
+for (const button of document.querySelectorAll('#cheer button')) {
+  button.onclick = () => {
+    send({ t: 'react', emoji: button.textContent });
+    navigator.vibrate?.(15);
+  };
 }
 
 /* Busca */
 function settleAdd(ok) {
   if (!pendingAdd) return;
   pendingAdd.disabled = ok;
-  pendingAdd.textContent = ok ? 'Na fila' : 'Pôr na fila';
+  pendingAdd.textContent = ok ? 'Na fila' : 'Cantar';
   pendingAdd = null;
 }
 
@@ -156,12 +239,18 @@ let searchId = 0;
 $('searchForm').onsubmit = async (e) => {
   e.preventDefault();
   const id = ++searchId;
+  const q = $('q').value.trim();
   $('q').blur();
   $('results').replaceChildren();
+  $('helper').hidden = true;
+  if (!canSearch && !/youtu\.?be/i.test(q)) {
+    showHelper(q);
+    return;
+  }
   $('searchStatus').textContent = 'Buscando…';
   let data;
   try {
-    const res = await fetch(`/api/search?${new URLSearchParams({ code, q: $('q').value })}`);
+    const res = await fetch(`/api/search?${new URLSearchParams({ code, q })}`);
     data = await res.json();
   } catch {
     data = { error: 'A busca falhou. Confira a internet e tente de novo.' };
@@ -169,13 +258,45 @@ $('searchForm').onsubmit = async (e) => {
   if (id !== searchId) return;
   const results = data.results ?? [];
   $('searchStatus').textContent = data.error ?? (results.length ? '' : 'Nada encontrado. Tente só o nome da música.');
-  $('results').replaceChildren(...results.map((v) => row(v.title, v.channel, 'Pôr na fila', (button) => {
+  // Cota esgotada ou busca fora do ar: o caminho pelo link continua valendo.
+  if (data.error && canSearch && !/youtu\.?be/i.test(q)) showHelper(q);
+  $('results').replaceChildren(...results.map((v) => row({ ...v, detail: v.channel, tail: [rowButton('Cantar', v.title, '', (button) => {
     if (pendingAdd) return;
     if (!send({ t: 'add', videoId: v.videoId, title: v.title })) return;
     pendingAdd = button;
     button.disabled = true;
-  })));
+  })] })));
 };
+
+function showHelper(q) {
+  $('searchStatus').textContent = canSearch ? $('searchStatus').textContent : '';
+  $('helperTitle').textContent = `Ache “${q}” no YouTube`;
+  $('openYt').href = `https://www.youtube.com/results?${new URLSearchParams({ search_query: /karaok/i.test(q) ? q : `${q} karaokê` })}`;
+  $('helper').hidden = false;
+}
+$('paste').onclick = async () => {
+  let text = '';
+  try {
+    text = (await navigator.clipboard.readText()).trim();
+  } catch { /* sem permissão: a pessoa cola à mão */ }
+  if (/youtu\.?be/i.test(text)) {
+    $('q').value = text;
+    $('searchForm').requestSubmit();
+    return;
+  }
+  $('q').value = '';
+  $('q').focus();
+  toast(text ? 'O que você copiou não é um link do YouTube.' : 'Segure o dedo no campo de busca e toque em Colar.');
+};
+$('ideas').append(...IDEAS.map((idea) => {
+  const button = el('button', '', idea);
+  button.type = 'button';
+  button.onclick = () => {
+    $('q').value = idea;
+    $('searchForm').requestSubmit();
+  };
+  return button;
+}));
 
 /* Microfone: o som é analisado aqui e descartado; só contadores saem do aparelho. */
 async function startMic() {
@@ -253,6 +374,11 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* Botões */
+$('again').onclick = () => {
+  seenResult = state?.current?.id ?? null;
+  document.querySelector('nav button').click();
+  render();
+};
 async function singNow() {
   const on = await startMic();
   if (on) send({ t: 'ready' });

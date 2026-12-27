@@ -3,7 +3,7 @@
 A TV abre o site e toca vídeos de karaokê do YouTube. Os convidados leem o QR
 code com o celular, põem músicas na fila e cantam nele: o celular é o microfone
 que dá a nota. A voz é analisada no próprio aparelho e nunca é gravada, enviada
-nem tocada na TV.
+nem tocada na TV. Quem está na plateia manda reações pelo celular.
 
 ## Rodar
 

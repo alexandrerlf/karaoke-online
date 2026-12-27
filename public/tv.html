@@ -8,50 +8,71 @@
   <link rel="stylesheet" href="/tv.css">
 </head>
 <body>
+  <div id="stage" hidden>
+    <div id="video"><div id="player"></div></div>
+    <div class="strip">
+      <span id="stageAvatar" class="avatar"></span>
+      <div class="singer"><p id="stageName" class="display"></p><p id="stageTitle"></p></div>
+      <div id="trail" aria-hidden="true"></div>
+      <div class="room"><p>Entre na sala</p><b id="code3"></b></div>
+      <p id="stageScore" class="display"></p>
+    </div>
+  </div>
+
+  <div id="curtain" aria-hidden="true">
+    <div class="half left velvet"></div><div class="half right velvet"></div>
+  </div>
+  <div id="light" aria-hidden="true"></div>
+
   <main id="start" class="screen center">
-    <h1 class="huge">Karaokê</h1>
-    <button id="startBtn" class="btn">Aperte OK para ligar o som</button>
-    <p>Vai cantar pelo celular? <a href="/entrar">Entre por aqui</a></p>
+    <h1 class="title">Karaokê</h1>
+    <p class="lead">A TV é o palco. O celular é o microfone.</p>
+    <button id="startBtn" class="btn">Abrir o palco</button>
+    <p class="soft">Aperte OK no controle. Está no celular? <a href="/entrar">Entre para cantar</a></p>
   </main>
 
   <main id="lobby" class="screen lobby" hidden>
     <section class="invite">
       <h1 id="lobbyTitle"></h1>
-      <img id="qr" alt="QR code para entrar na sala">
-      <p>Aponte a câmera do celular</p>
-      <p>ou abra <b id="address"></b> e digite <b id="code" class="display"></b></p>
+      <div class="ticket">
+        <img id="qr" alt="QR code para entrar na sala">
+        <div>
+          <p>Aponte a câmera do celular</p>
+          <p class="or">ou abra <b id="address"></b> e digite</p>
+          <p id="code" class="display"></p>
+        </div>
+      </div>
+      <div id="members"></div>
     </section>
-    <section class="lists">
+    <section id="rankBox" class="rank">
       <h2>Ranking da noite</h2>
       <ol id="ranking"></ol>
     </section>
   </main>
 
   <main id="calling" class="screen center" hidden>
-    <p class="lead">Agora é a vez de</p>
-    <h1 id="callName" class="huge"></h1>
-    <p id="callTitle" class="lead"></p>
-    <p>Toque em “Cantar” no seu celular. <span id="callTime"></span></p>
-    <p id="upNext"></p>
-    <p class="corner">Para entrar: <b id="address2"></b>, sala <b id="code2"></b></p>
+    <p class="lead">No palco agora</p>
+    <h1 id="callName" class="title"></h1>
+    <div class="song"><img id="callArt" alt=""><p id="callTitle"></p></div>
+    <p class="lead">Toque em “Cantar” no celular <span id="callTime"></span></p>
+    <p id="upNext" class="soft"></p>
+    <p class="corner soft"><b id="address2"></b>, sala <b id="code2"></b></p>
   </main>
 
-  <main id="stage" class="stage" hidden>
-    <div id="video"><div id="player"></div></div>
-    <div class="strip">
-      <span id="stageName" class="display"></span>
-      <span id="stageRoom">Sala<br><b id="code3"></b></span>
-      <span id="stageScore" class="display"></span>
-    </div>
+  <main id="opening" class="screen center" hidden>
+    <h1 class="title">Silêncio no estúdio…</h1>
   </main>
 
   <main id="result" class="screen center" hidden>
     <p id="resultWho" class="lead"></p>
     <h1 id="resultScore" class="score"></h1>
+    <p id="resultStars" class="stars"></p>
     <p id="resultPhrase" class="display phrase"></p>
     <p id="resultPlace" class="lead"></p>
   </main>
 
+  <canvas id="confetti" aria-hidden="true"></canvas>
+  <div id="reactions" aria-hidden="true"></div>
   <p id="notice" role="status" hidden></p>
   <button id="skip" hidden>Pular</button>
   <script src="/tv.js"></script>

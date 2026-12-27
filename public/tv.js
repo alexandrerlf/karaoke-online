@@ -2,10 +2,14 @@
 (function () {
   'use strict';
   function $(id) { return document.getElementById(id); }
-  var SCREENS = ['start', 'lobby', 'calling', 'stage', 'result'];
+  var SCREENS = ['start', 'lobby', 'calling', 'opening', 'result'];
+  var COLORS = ['#ffcf8a', '#ff7d8c', '#9fd8c8', '#c9b6ff', '#ffb199', '#a9d3ff'];
+  var STAR = 'M12 2l3 6.6 7 .8-5.2 4.9 1.4 7.1L12 17.9 5.8 21.4l1.4-7.1L2 9.4l7-.8z';
+  var CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var ws = null, state = null, room = load(), awake = false;
   var player = null, playerReady = false, loadedItem = null, stuckTimer = null;
   var callEnds = 0, armed = null, armTimer = null, offline = false, localNotice = '', shownResult = null;
+  var curtainOpen = false, curtainTimer = null, stageTimer = null, seenMembers = null;
 
   function load() {
     try { return JSON.parse(localStorage.getItem('karaoke-tv')) || {}; } catch (e) { return {}; }
@@ -21,26 +25,28 @@
     return node;
   }
 
-  function wipe(node, text) {
-    if (node.getAttribute('data-text') === text) return;
-    node.setAttribute('data-text', text);
-    node.textContent = '';
-    var box = el('span', 'wipe', '');
-    box.appendChild(el('span', '', text));
-    var over = el('span', 'over', text);
-    over.setAttribute('aria-hidden', 'true');
-    box.appendChild(over);
-    node.appendChild(box);
-    // Nomes compridos encolhem até caber.
-    node.style.fontSize = '';
-    var room_ = node.parentNode.clientWidth * (node.id === 'stageName' ? 0.55 : 0.9);
-    if (box.scrollWidth > room_) {
-      node.style.fontSize = parseFloat(getComputedStyle(node).fontSize) * room_ / box.scrollWidth + 'px';
-    }
+  function avatar(name) {
+    var sum = 0;
+    for (var i = 0; i < name.length; i++) sum += name.charCodeAt(i);
+    var node = el('span', 'avatar', name.charAt(0).toUpperCase());
+    node.style.background = COLORS[sum % COLORS.length];
+    return node;
   }
-  function paint(node, percent) {
-    var over = node.querySelector('.over');
-    if (over) over.style.width = percent + '%';
+  /* Nomes compridos encolhem até caber em uma linha. */
+  function fit(node, text) {
+    if (node.textContent === text && node.style.fontSize) return;
+    node.textContent = text;
+    node.style.fontSize = '100px';
+    var limit = window.innerWidth * 0.86;
+    node.style.maxWidth = 'none';
+    node.style.fontSize = Math.min(window.innerHeight * 0.21, 100 * limit / node.offsetWidth) + 'px';
+  }
+  function art(img, videoId) {
+    if (img.getAttribute('data-id') === videoId) return;
+    img.setAttribute('data-id', videoId);
+    img.hidden = false;
+    img.onerror = function () { img.hidden = true; };
+    img.src = 'https://i.ytimg.com/vi/' + videoId + '/mqdefault.jpg';
   }
 
   function connect() {
@@ -59,7 +65,8 @@
         state = msg.state;
         callEnds = Date.now() + (state.remainingMs || 0);
         render();
-      } else if (msg.t === 'live') showLive(msg.score);
+      } else if (msg.t === 'live') { showLive(msg.score); trail(msg.quality); }
+      else if (msg.t === 'react') react(msg.emoji);
       else if (msg.t === 'error') { localNotice = msg.message; render(); }
     };
     ws.onclose = function () {
@@ -83,7 +90,11 @@
     if (!awake) { show('start'); return; }
     if (!state) return;
     var phase = state.phase, cur = state.current;
-    show({ idle: 'lobby', calling: 'calling', playing: 'stage', result: 'result' }[phase]);
+    if (phase === 'playing' && state.started) openCurtain();
+    if (phase !== 'playing') closeCurtain();
+    show(phase === 'playing' ? (curtainOpen ? '' : 'opening') : { idle: 'lobby', calling: 'calling', result: 'result' }[phase]);
+    $('light').className = phase === 'idle' && state.ranking.length ? 'lobby' : curtainOpen ? 'off' : '';
+    $('reactions').className = phase === 'playing' ? 'playing' : '';
     var canSkip = phase === 'calling' || phase === 'playing';
     $('skip').hidden = !canSkip;
     if (canSkip && document.activeElement !== $('skip')) $('skip').focus();
@@ -91,42 +102,101 @@
 
     if (phase === 'playing') startVideo(cur); else stopVideo();
     if (phase === 'idle') renderLobby();
+    renderMembers();
     if (phase === 'calling') {
-      wipe($('callName'), cur.singer);
+      fit($('callName'), cur.singer);
+      art($('callArt'), cur.videoId);
       $('callTitle').textContent = cur.title;
       var next = state.queue.slice(0, 3).map(function (i) { return i.singer; }).join(', ');
       $('upNext').textContent = next ? 'Depois: ' + next : '';
       clock();
     }
     if (phase === 'playing') {
-      wipe($('stageName'), cur.singer);
+      if ($('stage').getAttribute('data-id') !== cur.id) {
+        $('stage').setAttribute('data-id', cur.id);
+        var face = avatar(cur.singer);
+        $('stageAvatar').textContent = face.textContent;
+        $('stageAvatar').style.background = face.style.background;
+        $('stageName').textContent = cur.singer;
+        $('stageTitle').textContent = cur.title;
+        $('trail').textContent = '';
+        for (var i = 0; i < 28; i++) $('trail').appendChild(document.createElement('i'));
+      }
       showLive(state.score);
     }
     if (phase === 'result') renderResult();
-    if (phase !== 'result') shownResult = null;
+    else { shownResult = null; confetti = []; }
+  }
+
+  /* Cortina: abre quando o vídeo toca e fecha antes de esconder o palco. */
+  function openCurtain() {
+    if (curtainOpen) return;
+    curtainOpen = true;
+    $('curtain').className = 'open';
+  }
+  function closeCurtain() {
+    clearTimeout(curtainTimer);
+    curtainTimer = null;
+    if (!curtainOpen && !$('stage').hidden && !stageTimer) $('stage').hidden = true;
+    if (!curtainOpen) return;
+    curtainOpen = false;
+    $('curtain').className = '';
+    stageTimer = setTimeout(function () { stageTimer = null; $('stage').hidden = true; }, 1900);
+  }
+
+  function renderMembers() {
+    var names = state.members, box = $('members');
+    var fresh = seenMembers === null ? 0 : names.length - seenMembers;
+    seenMembers = names.length;
+    if (state.phase !== 'idle') return;
+    box.textContent = '';
+    names.slice(-9).forEach(function (name, i, shown) {
+      var a = avatar(name);
+      if (i >= shown.length - fresh) a.className += ' new';
+      box.appendChild(a);
+    });
+    if (names.length) {
+      box.appendChild(el('span', '', names.length === 1 ? names[0] + ' já está na sala' : names.length + ' pessoas na sala'));
+    }
   }
 
   function renderLobby() {
-    $('lobbyTitle').textContent = state.ranking.length ? 'Quem canta agora?' : 'Escolha a primeira música';
-    fill($('ranking'), state.ranking.slice(0, 8), function (i) {
-      return [['who', i.singer], ['what', i.title], ['pts', String(i.score)]];
-    }, 'As notas aparecem aqui.');
-  }
-  function fill(list, items, cells, empty) {
+    $('lobbyTitle').textContent = state.ranking.length ? 'Quem é a próxima estrela?' : 'O palco é seu';
+    $('rankBox').hidden = !state.ranking.length;
+    $('lobby').className = 'screen lobby' + (state.ranking.length ? '' : ' solo');
+    var list = $('ranking');
     list.textContent = '';
-    items.forEach(function (item) {
-      var li = document.createElement('li');
-      cells(item).forEach(function (c) { li.appendChild(el('span', c[0], c[1])); });
+    state.ranking.slice(0, 6).forEach(function (r, i) {
+      var li = document.createElement('li'), who = el('div', 'who', '');
+      who.appendChild(el('b', '', r.singer));
+      who.appendChild(el('small', '', r.title));
+      li.appendChild(el('span', 'pos display', String(i + 1)));
+      li.appendChild(avatar(r.singer));
+      li.appendChild(who);
+      li.appendChild(el('span', 'pts display', String(r.score)));
       list.appendChild(li);
     });
-    if (!items.length) list.appendChild(el('li', 'empty', empty));
   }
-
   function showLive(score) {
     if (!state || state.phase !== 'playing') return;
     state.score = score;
     $('stageScore').textContent = score;
-    paint($('stageName'), score);
+  }
+  /* Rastro da voz: cada barra é meio segundo; dourada quando afinou. */
+  function trail(quality) {
+    var box = $('trail'), bar = box.firstChild;
+    if (!bar) return;
+    bar.className = quality > 0.55 ? 'good' : '';
+    bar.style.transform = 'scaleY(' + Math.max(0.06, quality).toFixed(2) + ')';
+    box.appendChild(bar);
+  }
+  function react(emoji) {
+    var box = $('reactions');
+    if (!awake || box.childNodes.length > 24) return;
+    var node = el('span', '', emoji);
+    node.style.left = (box.className ? 35 + Math.random() * 24 : 8 + Math.random() * 84) + '%';
+    box.appendChild(node);
+    setTimeout(function () { box.removeChild(node); }, 3000);
   }
 
   function renderResult() {
@@ -136,26 +206,58 @@
     $('resultWho').textContent = cur.singer + ' cantou ' + cur.title;
     $('resultPhrase').textContent = '';
     $('resultPlace').textContent = '';
-    var began = Date.now(), last = -1;
+    var stars = $('resultStars');
+    stars.textContent = '';
+    for (var i = 0; i < 5; i++) {
+      var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      path.setAttribute('d', STAR);
+      svg.appendChild(path);
+      stars.appendChild(svg);
+    }
+    var began = Date.now();
     (function count() {
       if (shownResult !== cur.id) return;
-      var p = Math.min(1, (Date.now() - began) / 2500);
+      var p = Math.min(1, Math.max(0, Date.now() - began - 900) / 2600);
       var n = Math.round(score * (1 - Math.pow(1 - p, 3)));
-      if (n !== last) { wipe($('resultScore'), String(n)); last = n; }
+      $('resultScore').textContent = n;
+      for (var k = 0; k < 5; k++) {
+        if (n >= k * 20 + 10) stars.childNodes[k].setAttribute('class', 'on');
+      }
       if (p < 1) { setTimeout(count, 40); return; }
-      var over = $('resultScore').querySelector('.over');
-      void over.offsetWidth; // garante a animação a partir do zero
-      paint($('resultScore'), score);
-      $('resultPhrase').textContent = score >= 90 ? 'Parou o bar!' : score >= 75 ? 'Mandou muito bem!'
-        : score >= 50 ? 'Segurou bem!' : score >= 25 ? 'Valeu a coragem!' : 'Chegue mais perto do microfone!';
+      $('resultPhrase').textContent = score >= 90 ? 'Uma estrela nasceu!' : score >= 75 ? 'Mandou muito bem!'
+        : score >= 50 ? 'Segurou o palco!' : score >= 25 ? 'Valeu a coragem!' : 'Chegue mais perto do microfone!';
       var place = state.ranking.map(function (r) { return r.id; }).indexOf(cur.id) + 1;
       if (place) $('resultPlace').textContent = place + 'º lugar da noite';
+      if (score >= 75) celebrate();
+    })();
+  }
+
+  var confetti = [];
+  function celebrate() {
+    if (CALM) return;
+    var canvas = $('confetti'), ctx = canvas.getContext('2d'), h = canvas.height = 540;
+    var w = canvas.width = 960;
+    for (var i = 0; i < 110; i++) {
+      confetti.push({ x: Math.random() * w, y: -Math.random() * h, s: 4 + Math.random() * 7,
+        v: 1.6 + Math.random() * 2.6, a: Math.random() * 6, c: COLORS[i % 3 ? 0 : 1] });
+    }
+    (function frame() {
+      ctx.clearRect(0, 0, w, h);
+      confetti = confetti.filter(function (c) { return c.y < h + 20; });
+      confetti.forEach(function (c) {
+        c.y += c.v; c.a += 0.07;
+        ctx.fillStyle = c.c;
+        ctx.fillRect(c.x + Math.sin(c.a) * 14, c.y, c.s, c.s * Math.abs(Math.cos(c.a)) + 1);
+      });
+      if (confetti.length) requestAnimationFrame(frame);
     })();
   }
 
   function clock() {
     if (state && state.phase === 'calling') {
-      $('callTime').textContent = 'Restam ' + Math.max(0, Math.ceil((callEnds - Date.now()) / 1000)) + ' s.';
+      $('callTime').textContent = '(' + Math.max(0, Math.ceil((callEnds - Date.now()) / 1000)) + ' s)';
     }
   }
   setInterval(clock, 1000);
@@ -195,6 +297,11 @@
   function startVideo(item) {
     if (!playerReady || loadedItem === item.id) return;
     loadedItem = item.id;
+    clearTimeout(stageTimer);
+    stageTimer = null;
+    $('stage').hidden = false;
+    // Se o vídeo pedir atenção (anúncio, erro), a cortina não pode escondê-lo.
+    curtainTimer = setTimeout(function () { openCurtain(); render(); }, 6000);
     player.loadVideoById(item.videoId);
     clearTimeout(stuckTimer);
     stuckTimer = setTimeout(function () {
@@ -216,6 +323,7 @@
   function disarm() {
     clearTimeout(armTimer);
     armed = null;
+    $('skip').className = '';
     $('skip').textContent = 'Pular';
   }
   $('skip').onclick = function () {
@@ -226,7 +334,8 @@
       return;
     }
     armed = state.current.id;
-    $('skip').textContent = 'OK de novo para pular';
+    $('skip').className = 'armed';
+    $('skip').textContent = 'OK de novo';
     armTimer = setTimeout(disarm, 4000);
   };
   $('startBtn').onclick = function () {

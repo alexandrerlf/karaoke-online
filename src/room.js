@@ -26,6 +26,7 @@ export class Room {
   ranking = [];
   notice = '';
   score = 0;
+  quality = 0; // quão bem foi o último lote, de 0 a 1
   startedAt = null;
   deadline = null;
   #members = new Map(); // token -> { id, name }
@@ -131,6 +132,7 @@ export class Room {
     b.steady += steady;
     b.cx += cx;
     b.cy += cy;
+    this.quality = frames ? Math.min(1, Math.hypot(cx, cy) / frames) : 0;
     this.score = computeScore(b, (now - this.startedAt) / 1000);
     return true;
   }
@@ -151,6 +153,7 @@ export class Room {
       current: this.current,
       queue: this.queue,
       ranking: this.ranking,
+      members: [...this.#members.values()].map((m) => m.name),
       notice: this.notice,
       score: this.score,
       started: this.startedAt !== null,
