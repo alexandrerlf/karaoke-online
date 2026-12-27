@@ -10,6 +10,8 @@ a { color: var(--luz); }
 .btn { background: var(--luz); color: var(--coxia); font-weight: 700; font-size: 3.6vh; padding: 2.2vh 5vh; margin: 6vh 0 3vh; border-radius: 10vh; box-shadow: 0 0 9vh rgba(255,207,138,.45); }
 button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
 
+.onPhone { display: none; }
+
 /* Cortina */
 #curtain { position: absolute; z-index: 2; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
 .half { position: absolute; top: 0; width: 50.2%; height: 100%; transition: transform 1.8s cubic-bezier(.65,0,.2,1); }
@@ -94,3 +96,76 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
 @keyframes rise { 0% { transform: translateY(100%) scale(.5); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-75vh) scale(1.1); opacity: 0; } }
 @keyframes hop { 0% { transform: translateY(100%); opacity: 0; } 30% { transform: translateY(-5vh); opacity: 1; } 75% { transform: translateY(-5vh); opacity: 1; } 100% { transform: translateY(-9vh); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .half, #light, .stars svg, #trail i { transition: none; } #members .avatar.new { animation: none; } #confetti { display: none; } }
+
+/* Em pé (celular ou tablet): as medidas passam a seguir a largura. */
+@media (max-aspect-ratio: 1/1) {
+  body { font-size: 4.2vw; }
+  .onTv { display: none; }
+  .onPhone { display: block; }
+  .screen { padding: 8vh 6vw; }
+  .lead { font-size: 4.8vw; }
+  .title { font-size: 21vw; }
+  .btn { font-size: 5vw; padding: 3.6vw 9vw; border-radius: 12vw; text-decoration: none; margin: 9vw 0 0; }
+  #startBtn { background: none; color: var(--marfim); border: .4vw solid var(--po); box-shadow: none; margin: 4vw 0; }
+  #light { background: radial-gradient(ellipse 95% 55% at 50% 44%, rgba(255,207,138,.26) 0, rgba(255,150,130,.1) 45%, rgba(26,7,17,.72) 100%); }
+
+  .lobby, .lobby.solo { flex-direction: column; justify-content: center; align-items: center; text-align: center; overflow-y: auto; }
+  .invite { flex: none; width: 100%; }
+  .invite h1, .solo .invite h1 { font-size: 12vw; margin-bottom: 5vw; }
+  .ticket { padding: 3.5vw; border-radius: 4vw; text-align: left; max-width: 100%; }
+  .ticket img { width: 36vw; height: 36vw; margin-right: 4vw; }
+  .ticket p { font-size: 3.7vw; line-height: 1.3; }
+  .ticket .or { max-width: 38vw; margin: 1.5vw 0; }
+  .ticket #code { font-size: 11vw; line-height: 1; padding: 0; }
+  #members { justify-content: center; margin-top: 4vw; height: 12vw; }
+  .rank { width: 100%; padding: 0; margin-top: 5vw; text-align: left; }
+  .rank h2 { font-size: 7vw; margin-bottom: 1vw; }
+  .rank li { padding: 1.6vw 0; }
+  .rank li:nth-child(n+5) { display: none; }
+  .rank .pos { font-size: 6vw; }
+  .rank .pts { font-size: 7.5vw; }
+  .rank .who { padding: 0 3vw; }
+  .rank small { font-size: 3.4vw; }
+
+  .song { flex-direction: column; max-width: 100%; margin: 5vw 0 7vw; font-size: 4.8vw; text-align: center; }
+  .song img { width: 62vw; height: 34.9vw; border-radius: 3vw; margin: 0 0 4vw; }
+  .corner { left: 6vw; right: 34vw; bottom: 6vw; font-size: 3.4vw; text-align: left; overflow-wrap: anywhere; }
+
+  /* Vídeo em 16:9 no alto; o painel de quem canta ocupa o resto. */
+  #video { height: 56.25vw; }
+  .strip { top: 56.25vw; height: auto; padding: 5vw 6vw 24vw; flex-wrap: wrap; align-content: space-evenly; background: linear-gradient(180deg, var(--vinho), var(--coxia)); }
+  .strip .avatar { font-size: 6vw; }
+  .singer { width: 70vw; padding: 0 0 0 4vw; }
+  #stageName { font-size: 8vw; }
+  #stageTitle { font-size: 4vw; }
+  #trail { flex: none; width: 100%; height: 17vw; order: 2; }
+  #trail i { margin-right: .8vw; }
+  #stageScore { order: 1; width: 100%; text-align: center; font-size: 32vw; }
+  .room { position: absolute; left: 6vw; bottom: 6vw; margin: 0; font-size: 3.4vw; }
+  .room b { font-size: 5.5vw; }
+
+  .score { font-size: 46vw; }
+  .stars { font-size: 11vw; margin: 3vw 0 5vw; }
+  .stars svg { margin: 0 1vw; }
+  .phrase { font-size: 8.5vw; }
+  #reactions.playing { top: 56.25vw; bottom: auto; height: calc(100% - 56.25vw); }
+  #reactions span, #reactions.playing span { font-size: 11vw; }
+  #reactions.playing span { animation: rise 3s ease-out forwards; }
+  #skip { right: 6vw; bottom: 6vw; max-width: 30vw; font-size: 4vw; padding: 2.4vw 5vw; border-width: .4vw; border-radius: 8vw; }
+  #skip.armed { border-radius: 4vw; }
+  #notice { width: 88vw; max-width: 88vw; padding: 3vw 5vw; border-radius: 5vw; text-align: center; }
+}
+
+/* Em pé, mas mais larga (perto de 9:12): sobra menos altura. */
+@media (min-aspect-ratio: 13/20) and (max-aspect-ratio: 1/1) {
+  .screen { padding: 3vh 6vw; }
+  .invite h1, .solo .invite h1 { font-size: 8vw; margin-bottom: 3vw; }
+  .ticket img { width: 30vw; height: 30vw; }
+  .rank { margin-top: 2vw; }
+  .rank li:nth-child(n+3) { display: none; }
+  .song { margin: 3vw 0; }
+  .song img { width: 44vw; height: 24.8vw; }
+  .strip { padding: 2vw 6vw 19vw; }
+  #stageScore { font-size: 20vw; }
+  #trail { height: 10vw; }
+}

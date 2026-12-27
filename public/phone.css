@@ -81,6 +81,20 @@ nav [aria-current] { color: var(--luz); }
 #level { width: 78%; height: 78%; border-radius: 50%; background: var(--vinho); transform: scale(.6); transition: transform .08s linear, background .2s; }
 #level.voice { background: var(--veludo); box-shadow: 0 0 3rem rgba(255,125,140,.5); }
 #live { position: relative; font-size: 5rem; }
-#final { font-size: 10rem; line-height: 1; color: var(--luz); }
+.full #final { font-size: 10rem; line-height: 1; color: var(--luz); }
 #finalStars { font-size: 2.25rem; line-height: 1; margin-bottom: 1rem; }
 @media (prefers-reduced-motion: reduce) { .micBtn, #toast { animation: none; } #ring { transition: none; } }
+
+/* Celulares baixos: tudo cabe sem rolar. */
+@media (max-height: 740px) {
+  .full { padding-block: 1.5rem; gap: .8rem; }
+  .full h1 { font-size: 1.75rem; }
+  .cover { width: 9.5rem; }
+  .micBtn { width: 8.5rem; height: 8.5rem; font-size: 1.1875rem; }
+  .micBtn svg { width: 2.5rem; height: 2.5rem; }
+  #join h1 { font-size: 2.75rem; }
+  .full #final { font-size: 8rem; }
+  #meter { width: min(66vw, 42vh); }
+  #live { font-size: 4rem; }
+}
+#turnTitle { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

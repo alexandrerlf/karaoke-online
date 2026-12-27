@@ -194,7 +194,7 @@
     var box = $('reactions');
     if (!awake || box.childNodes.length > 24) return;
     var node = el('span', '', emoji);
-    node.style.left = (box.className ? 35 + Math.random() * 24 : 8 + Math.random() * 84) + '%';
+    node.style.left = (box.className && window.innerWidth > window.innerHeight ? 35 + Math.random() * 24 : 8 + Math.random() * 84) + '%';
     box.appendChild(node);
     setTimeout(function () { box.removeChild(node); }, 3000);
   }
@@ -348,6 +348,6 @@
     fetch('/healthz', { cache: 'no-store' }).catch(function () { /* a reconexão já avisa */ });
   }, 5 * 60 * 1000);
 
-  $('startBtn').focus();
+  if (window.innerWidth > window.innerHeight) $('startBtn').focus();
   connect();
 })();
