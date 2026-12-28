@@ -89,3 +89,23 @@ test('reações válidas chegam à TV; texto livre e excesso não', async () => 
   await new Promise((r) => setTimeout(r, 100));
   assert.deepEqual(got, ['🔥', '😍']);
 });
+
+test('a TV recebe a avaliação e o combo no lote que fecha a frase', async () => {
+  const tv = await connect({ t: 'tv' });
+  const { code } = await tv.next(type('room'));
+  const phone = await connect({ t: 'join', code, name: 'Ana' });
+  await phone.next(type('joined'));
+  phone.send({ t: 'add', videoId: 'dQw4w9WgXcQ', title: 'Garçom' });
+  const { state } = await tv.next((m) => m.t === 'state' && m.state.current);
+  phone.send({ t: 'ready' });
+  tv.send({ t: 'started', itemId: state.current.id });
+  await phone.next((m) => m.t === 'state' && m.state.started);
+  const batch = (b) => phone.send({ t: 'batch', batch: { frames: 10, tuned: 0, steady: 0, cx: 0, cy: 0, notes: {}, ...b } });
+  for (let i = 0; i < 2; i++) batch({ voiced: 10, tuned: 10, cx: 10, lead: 0, tail: 0 });
+  assert.deepEqual([(await tv.next(type('live'))).phrase, (await tv.next(type('live'))).combo], [null, 0]);
+  const began = Date.now();
+  batch({ frames: 12, voiced: 0, lead: 12, tail: 12 });
+  const live = await tv.next(type('live'));
+  assert.deepEqual([live.phrase, live.combo], ['perfect', 1]);
+  assert.ok(Date.now() - began < 400, 'com os 600 ms de silêncio, chega em até 1 s');
+});

@@ -9,6 +9,8 @@
   var ws = null, state = null, room = load(), awake = false;
   var player = null, playerReady = false, loadedItem = null, stuckTimer = null;
   var callEnds = 0, armed = null, armTimer = null, offline = false, localNotice = '', shownResult = null;
+  var RATINGS = { perfect: 'Perfeito!', great: 'Muito bom!', good: 'Bom!', almost: 'Quase!' };
+  var sound = window.TvSound, heardItem = null, soundItem = null, ratingTimer = null;
   var curtainOpen = false, curtainTimer = null, stageTimer = null, seenMembers = null;
 
   function load() {
@@ -65,8 +67,8 @@
         state = msg.state;
         callEnds = Date.now() + (state.remainingMs || 0);
         render();
-      } else if (msg.t === 'live') { showLive(msg.score); trail(msg.quality); }
-      else if (msg.t === 'react') react(msg.emoji);
+      } else if (msg.t === 'live') { showLive(msg.score); trail(msg.quality); verdict(msg.phrase, msg.combo); }
+      else if (msg.t === 'react') { react(msg.emoji); if (state && state.phase !== 'playing') sound.play(msg.emoji); }
       else if (msg.t === 'error') { localNotice = msg.message; render(); }
     };
     ws.onclose = function () {
@@ -90,6 +92,7 @@
     if (!awake) { show('start'); return; }
     if (!state) return;
     var phase = state.phase, cur = state.current;
+    scene();
     if (phase === 'playing' && state.started) openCurtain();
     if (phase !== 'playing') closeCurtain();
     show(phase === 'playing' ? (curtainOpen ? '' : 'opening') : { idle: 'lobby', calling: 'calling', result: 'result' }[phase]);
@@ -97,7 +100,8 @@
     $('reactions').className = phase === 'playing' ? 'playing' : '';
     var canSkip = phase === 'calling' || phase === 'playing';
     $('skip').hidden = !canSkip;
-    if (canSkip && document.activeElement !== $('skip')) $('skip').focus();
+    $('mute').hidden = !sound.supported || phase === 'playing';
+    if (canSkip && document.activeElement !== $('skip') && ($('mute').hidden || document.activeElement !== $('mute'))) $('skip').focus();
     if (!cur || armed !== cur.id) disarm();
 
     if (phase === 'playing') startVideo(cur); else stopVideo();
@@ -119,13 +123,26 @@
         $('stageAvatar').style.background = face.style.background;
         $('stageName').textContent = cur.singer;
         $('stageTitle').textContent = cur.title;
+        verdict(null, 0);
+        $('rating').textContent = '';
         $('trail').textContent = '';
         for (var i = 0; i < 28; i++) $('trail').appendChild(document.createElement('i'));
       }
       showLive(state.score);
+      verdict(null, state.combo);
     }
     if (phase === 'result') renderResult();
     else { shownResult = null; confetti = []; }
+  }
+
+  /* O som de cada mudança de cena. Na reconexão a cena é a mesma, então nada se repete. */
+  function scene() {
+    var id = state.current ? state.current.id : null, key = state.phase + id;
+    sound.setLive(state.phase === 'playing' && (state.started || heardItem === id));
+    if (key === soundItem) return;
+    soundItem = key;
+    if (state.phase === 'calling') sound.play('call');
+    if (state.phase === 'playing' || state.phase === 'result') sound.play('curtain');
   }
 
   /* Cortina: abre quando o vídeo toca e fecha antes de esconder o palco. */
@@ -148,6 +165,7 @@
     var names = state.members, box = $('members');
     var fresh = seenMembers === null ? 0 : names.length - seenMembers;
     seenMembers = names.length;
+    if (fresh > 0) sound.play('join');
     if (state.phase !== 'idle') return;
     box.textContent = '';
     names.slice(-9).forEach(function (name, i, shown) {
@@ -190,11 +208,23 @@
     bar.style.transform = 'scaleY(' + Math.max(0.06, quality).toFixed(2) + ')';
     box.appendChild(bar);
   }
+  /* Avaliação da frase que acabou e combo atual. */
+  function verdict(rating, combo) {
+    $('combo').textContent = combo > 1 ? 'Combo ' + combo : '';
+    if (!rating) return;
+    var node = $('rating');
+    clearTimeout(ratingTimer);
+    node.className = 'display';
+    node.textContent = RATINGS[rating];
+    void node.offsetWidth; // recomeça a animação
+    node.className = 'display pop ' + rating;
+    ratingTimer = setTimeout(function () { node.textContent = ''; }, 2500);
+  }
   function react(emoji) {
     var box = $('reactions');
     if (!awake || box.childNodes.length > 24) return;
     var node = el('span', '', emoji);
-    node.style.left = (box.className && window.innerWidth > window.innerHeight ? 35 + Math.random() * 24 : 8 + Math.random() * 84) + '%';
+    node.style.left = (box.className && window.innerWidth > window.innerHeight ? 26 + Math.random() * 20 : 8 + Math.random() * 84) + '%';
     box.appendChild(node);
     setTimeout(function () { box.removeChild(node); }, 3000);
   }
@@ -206,7 +236,9 @@
     $('resultWho').textContent = cur.singer + ' cantou ' + cur.title;
     $('resultPhrase').textContent = '';
     $('resultPlace').textContent = '';
+    $('resultCombo').textContent = '';
     renderParts();
+    setTimeout(function () { if (shownResult === cur.id) sound.play('drums'); }, 900);
     var stars = $('resultStars');
     stars.textContent = '';
     for (var i = 0; i < 5; i++) {
@@ -232,6 +264,8 @@
       $('resultParts').className = 'shown';
       var place = state.ranking.map(function (r) { return r.id; }).indexOf(cur.id) + 1;
       if (place) $('resultPlace').textContent = place + 'º lugar da noite';
+      if (state.bestCombo > 1) $('resultCombo').textContent = 'Maior combo: ' + state.bestCombo;
+      sound.play('applause', score);
       if (score >= 75) celebrate();
     })();
   }
@@ -294,6 +328,8 @@
               clearTimeout(stuckTimer);
               localNotice = '';
               showNotice();
+              heardItem = loadedItem;
+              sound.setLive(true); // corta já, sem esperar o servidor
               send({ t: 'started', itemId: loadedItem });
             }
             if (e.data === 0) send({ t: 'ended', itemId: loadedItem });
@@ -330,7 +366,7 @@
   }
   function stopVideo() {
     if (!loadedItem) return;
-    loadedItem = null;
+    loadedItem = heardItem = null;
     clearTimeout(stuckTimer);
     localNotice = '';
     showNotice();
@@ -358,9 +394,25 @@
   };
   $('startBtn').onclick = function () {
     awake = true;
+    sound.unlock();
     loadApi();
     render();
   };
+  function showMute() { $('mute').textContent = sound.muted() ? 'Ligar sons' : 'Silenciar'; }
+  $('mute').onclick = function () {
+    sound.toggle();
+    showMute();
+    sound.play('join');
+  };
+  showMute();
+  /* Setas do controle: alternam entre os botões visíveis, mesmo em TVs que não fazem isso sozinhas. */
+  document.addEventListener('keydown', function (e) {
+    if (e.keyCode < 37 || e.keyCode > 40 || !awake) return;
+    var buttons = [$('skip'), $('mute')].filter(function (b) { return !b.hidden; });
+    if (!buttons.length) return;
+    e.preventDefault();
+    buttons[(buttons.indexOf(document.activeElement) + 1) % buttons.length].focus();
+  });
   /* Hospedagens gratuitas desligam o servidor sem visitas; a TV aberta conta como visita. */
   setInterval(function () {
     fetch('/healthz', { cache: 'no-store' }).catch(function () { /* a reconexão já avisa */ });

@@ -14,6 +14,7 @@
       <span id="stageAvatar" class="avatar"></span>
       <div class="singer"><p id="stageName" class="display"></p><p id="stageTitle"></p></div>
       <div id="trail" aria-hidden="true"></div>
+      <div class="verdict"><p id="rating" class="display"></p><p id="combo"></p></div>
       <div class="room"><p>Entre na sala</p><b id="code3"></b></div>
       <p id="stageScore" class="display"></p>
     </div>
@@ -72,12 +73,15 @@
     <p id="resultPhrase" class="display phrase"></p>
     <div id="resultParts"></div>
     <p id="resultPlace" class="lead"></p>
+    <p id="resultCombo" class="soft"></p>
   </main>
 
   <canvas id="confetti" aria-hidden="true"></canvas>
   <div id="reactions" aria-hidden="true"></div>
   <p id="notice" role="status" hidden></p>
+  <button id="mute" hidden></button>
   <button id="skip" hidden>Pular</button>
+  <script src="/tv-sound.js"></script>
   <script src="/tv.js"></script>
 </body>
 </html>

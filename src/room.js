@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { CARRY, computeScore, emptyBatch, FRAMES_PER_SEC, NOTE_RANGE, scoreParts } from '../public/scoring.js';
+import { PhraseTracker } from './phrases.js';
 
 export const CALL_MS = 90_000;
 export const RESULT_MS = 12_000;
@@ -43,11 +44,13 @@ export class Room {
   notice = '';
   score = 0;
   parts = null; // detalhe da nota, só no resultado
+  phrase = null; // avaliação, se o último lote encerrou uma frase
   quality = 0; // quão bem foi o último lote, de 0 a 1
   startedAt = null;
   deadline = null;
   #members = new Map(); // token -> { id, name }
   #batch = emptyBatch();
+  #phrases = new PhraseTracker();
   #lastBatchAt = 0;
 
   constructor(code) {
@@ -98,6 +101,8 @@ export class Room {
     this.deadline = null;
     this.startedAt = null;
     this.score = 0;
+    this.phrase = null;
+    this.#phrases = new PhraseTracker();
     this.#batch = emptyBatch();
   }
 
@@ -134,16 +139,18 @@ export class Room {
   addBatch(memberId, raw, now) {
     if (this.phase !== 'playing' || this.startedAt === null) return false;
     if (this.current.singerId !== memberId || !raw) return false;
-    const { frames, voiced, tuned, steady, cx, cy } = raw;
-    if (![frames, voiced, tuned, steady].every((n) => Number.isInteger(n) && n >= 0)) return false;
+    const { frames, voiced, tuned, steady, cx, cy, lead, tail } = raw;
+    if (![frames, voiced, tuned, steady, lead, tail].every((n) => Number.isInteger(n) && n >= 0)) return false;
     if (!Number.isFinite(cx) || !Number.isFinite(cy)) return false;
     // Folga de 1 s para atrasos de rede; mais que isso não é tempo real.
     const maxFrames = ((now - this.#lastBatchAt) / 1000 + 1) * FRAMES_PER_SEC * 1.5;
     if (frames > maxFrames || voiced > frames) return false;
+    if (voiced ? voiced + lead + tail > frames : lead !== frames || tail !== frames) return false;
     if (tuned > voiced + CARRY.tuned || steady > voiced + CARRY.steady) return false;
     if (Math.hypot(cx, cy) > tuned + 0.01) return false;
     const notes = readNotes(raw.notes, steady);
     if (!notes) return false;
+    this.phrase = this.#phrases.add({ frames, voiced, tuned, cx, cy, lead, tail }, now - this.#lastBatchAt);
     this.#lastBatchAt = now;
     const b = this.#batch;
     b.frames += frames;
@@ -178,6 +185,8 @@ export class Room {
       notice: this.notice,
       score: this.score,
       parts: this.parts,
+      combo: this.#phrases.combo,
+      bestCombo: this.#phrases.best,
       started: this.startedAt !== null,
       remainingMs: this.deadline === null ? null : Math.max(0, this.deadline - now),
     };
@@ -190,6 +199,7 @@ export class Room {
   #finish(now) {
     const elapsedSec = (now - (this.startedAt ?? now)) / 1000;
     this.score = computeScore(this.#batch, elapsedSec);
+    this.#phrases.finish();
     this.parts = scoreParts(this.#batch, elapsedSec);
     const { id, singer, title } = this.current;
     this.ranking = [...this.ranking, { id, singer, title, score: this.score }]

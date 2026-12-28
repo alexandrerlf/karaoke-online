@@ -101,3 +101,16 @@ test('dividir em lotes não perde nem duplica quadros', () => {
   assert.ok(Math.abs(sum.cx - whole.cx) < 1e-6);
   assert.deepEqual(sum.notes, whole.notes);
 });
+
+test('o lote conta o silêncio do começo e do fim', () => {
+  const meter = new VoiceMeter();
+  const voice = Float32Array.from({ length: N }, (_, i) => 0.3 * Math.sin((2 * Math.PI * 220 * i) / SR));
+  const none = new Float32Array(N);
+  const count = (...bufs) => {
+    for (const buf of bufs) meter.push(buf, SR);
+    const { frames, voiced, lead, tail } = meter.take();
+    return { frames, voiced, lead, tail };
+  };
+  assert.deepEqual(count(none, none, voice, none, voice, none), { frames: 6, voiced: 2, lead: 2, tail: 1 });
+  assert.deepEqual(count(none, none), { frames: 2, voiced: 0, lead: 2, tail: 2 });
+});

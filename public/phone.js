@@ -1,4 +1,4 @@
-import { FRAMES_PER_SEC, VoiceMeter } from '/scoring.js';
+import { FRAMES_PER_SEC, TUNING, VoiceMeter } from '/scoring.js';
 
 const $ = (id) => document.getElementById(id);
 const pathCode = location.pathname.match(/^\/s\/([a-z]{4})$/i)?.[1].toUpperCase();
@@ -110,6 +110,7 @@ function onMessage(msg) {
     }
   } else if (msg.t === 'live') {
     showScore(msg.score);
+    if (state?.current?.singerId === me?.id) showPhrase(msg.phrase, msg.combo);
   } else if (msg.t === 'added') {
     settleAdd(true);
     justAdded = true;
@@ -131,6 +132,17 @@ let justAdded = false;
 function showScore(score) {
   $('live').textContent = score;
   $('ring').style.strokeDasharray = `${score} 100`;
+}
+
+const RATINGS = { perfect: 'Perfeito!', great: 'Muito bom!', good: 'Bom!', almost: 'Quase!' };
+let phraseTimer = null;
+/** Avaliação da frase que acabou; vibra só no Perfeito, onde houver suporte. */
+function showPhrase(rating, combo) {
+  if (!rating) return;
+  clearTimeout(phraseTimer);
+  $('verdict').textContent = RATINGS[rating] + (combo > 1 ? ` Combo ${combo}` : '');
+  phraseTimer = setTimeout(() => { $('verdict').textContent = ''; }, 2500);
+  if (rating === 'perfect') navigator.vibrate?.(40);
 }
 
 function render() {
@@ -159,6 +171,8 @@ function render() {
   }
   if (screen === 'result') {
     $('final').textContent = state.score;
+    $('bestCombo').textContent = `Maior combo: ${state.bestCombo}`;
+    $('bestCombo').hidden = state.bestCombo < 2;
     $('parts').hidden = !state.parts;
     for (const [id, key] of [['partTune', 'tune'], ['partSteady', 'steadiness'], ['partVariety', 'variety'], ['partVoice', 'participation']]) {
       const value = state.parts?.[key] ?? 0;
@@ -353,7 +367,10 @@ function listen() {
   $('level').style.transform = `scale(${0.6 + Math.min(0.4, level * 2)})`;
   $('level').classList.toggle('voice', voiced);
   mic.frames = (mic.frames ?? 0) + 1;
-  if (mic.frames % 10) return;
+  mic.quiet = voiced ? 0 : (mic.quiet ?? 0) + 1;
+  // Meio segundo por lote, ou já quando o silêncio encerra a frase.
+  if (mic.frames < 10 && mic.quiet !== TUNING.phraseGap) return;
+  mic.frames = 0;
   const batch = mic.meter.take();
   if (state?.phase === 'playing' && state.started) send({ t: 'batch', batch });
 }

@@ -32,17 +32,17 @@ export function sing(seconds, noteAt) {
   return meter.take();
 }
 
-const vibrato = (cents) => (t) => (cents / 100) * Math.sin(2 * Math.PI * 5.5 * t);
+const vibrato = (cents, rate = 5.5) => (t) => (cents / 100) * Math.sin(2 * Math.PI * rate * t);
 
 /** Melodia com opções de amador: erro por nota (semitons) e escorregada no ataque. */
-export function melody({ dur = 0.6, vib = 0, offset = 0, error = 0, scoop = 0, seed = 1 } = {}) {
+export function melody({ dur = 0.6, vib = 0, offset = 0, error = 0, scoop = 0, gap = 0.1, rate = 5.5, seed = 1 } = {}) {
   const { gauss } = seeded(seed);
   const errors = Array.from({ length: 600 }, () => error * gauss());
-  const wave = vibrato(vib);
+  const wave = vibrato(vib, rate);
   return (t) => {
     const i = Math.floor(t / dur);
     const u = t % dur;
-    if (u > dur - 0.1) return null;
+    if (gap && u > dur - gap) return null;
     return MELODY[i % 8] + offset + errors[i] + wave(t) - (u < 0.12 ? scoop * (1 - u / 0.12) : 0);
   };
 }

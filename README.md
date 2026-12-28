@@ -50,9 +50,19 @@ de 30 cents por nota ou mais) de quem chuta notas, e músicas com notas muito
 rápidas e emendadas saem com nota injustamente baixa. O som da TV captado pelo
 celular é descontado por um limite de volume; o celular perto da boca ajuda muito.
 
+Durante a música, cada frase (até 600 ms de silêncio ou 6 s de canto) recebe
+Perfeito, Muito bom, Bom ou Quase, conforme a afinação. Perfeito e Muito bom
+somam no combo, Bom mantém e Quase zera. O combo não muda a nota.
+
 Para calibrar, mude só `TUNING`, em `public/scoring.js`, e rode `npm test`: os
 testes cantam com vozes sintéticas (afinada, com vibrato, amadora, zumbido, fala,
 notas aleatórias e silêncio).
 
 Encerrar pelo celular antes de um minuto não gera nota. Quem é chamado tem 90
 segundos para tocar em "Cantar".
+
+## Sons da TV
+
+Os efeitos são sintetizados com Web Audio em `public/tv-sound.js`; não há
+arquivos de som nem licenças de terceiros. Durante a música nenhum efeito toca,
+porque vazaria para o microfone. "Silenciar" fica salvo no navegador da TV.

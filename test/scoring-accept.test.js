@@ -26,3 +26,12 @@ test('amadores que escorregam no ataque não caem com quem chuta', () => {
     }
   }
 });
+
+test('notas vizinhas emendadas continuam afinadas', () => {
+  for (const vib of [0, 50]) {
+    const batch = sing(30, melody({ dur: 0.5, gap: 0, vib }));
+    const focus = Math.hypot(batch.cx, batch.cy) / batch.tuned;
+    assert.ok(focus >= 0.88, `vibrato ${vib}: ${focus}`); // Perfeito, na avaliação da frase
+    assert.ok(computeScore(batch, 30) >= 90);
+  }
+});

@@ -151,7 +151,9 @@ export function createApp({ youtubeKey, publicUrl, fetch = globalThis.fetch } = 
     const { room } = entry;
     if (role === 'phone' && msg.t === 'batch') {
       if (room.addBatch(memberId, msg.batch, now)) {
-        for (const s of entry.sockets) send(s, { t: 'live', score: room.score, quality: room.quality });
+        const { score, quality, phrase } = room;
+        const { combo } = room.publicState(now);
+        for (const s of entry.sockets) send(s, { t: 'live', score, quality, phrase, combo });
       }
       return;
     }
