@@ -11,7 +11,8 @@ import { lookupVideo, parseVideoId, searchVideos, YoutubeError } from './youtube
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2',
+  '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8',
 };
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // sem I, L e O, fáceis de confundir
 const MAX_ROOMS = 1000;

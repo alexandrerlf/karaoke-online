@@ -39,9 +39,16 @@
     if (node.textContent === text && node.style.fontSize) return;
     node.textContent = text;
     node.style.fontSize = '100px';
-    var limit = window.innerWidth * 0.86;
+    var limit = node.parentNode.offsetWidth;
     node.style.maxWidth = 'none';
-    node.style.fontSize = Math.min(window.innerHeight * 0.21, 100 * limit / node.offsetWidth) + 'px';
+    node.style.fontSize = Math.min(window.innerHeight * (window.innerWidth > window.innerHeight ? 0.3 : 0.13), 100 * limit / node.offsetWidth) + 'px';
+  }
+  /* Poses do mico: WebP e, nas TVs que não abrem, PNG. */
+  function pose(img, name) {
+    if (img.getAttribute('data-id') === name) return;
+    img.setAttribute('data-id', name);
+    img.onerror = function () { img.onerror = null; img.src = '/art/mico-' + name + '.png'; };
+    img.src = '/art/mico-' + name + '.webp';
   }
   function art(img, videoId) {
     if (img.getAttribute('data-id') === videoId) return;
@@ -96,7 +103,7 @@
     if (phase === 'playing' && state.started) openCurtain();
     if (phase !== 'playing') closeCurtain();
     show(phase === 'playing' ? (curtainOpen ? '' : 'opening') : { idle: 'lobby', calling: 'calling', result: 'result' }[phase]);
-    $('light').className = phase === 'idle' && state.ranking.length ? 'lobby' : curtainOpen ? 'off' : '';
+    $('light').className = phase === 'idle' && state.ranking.length ? 'lobby' : curtainOpen || phase === 'calling' || phase === 'result' ? 'off' : '';
     $('reactions').className = phase === 'playing' ? 'playing' : '';
     var canSkip = phase === 'calling' || phase === 'playing';
     $('skip').hidden = !canSkip;
@@ -107,6 +114,8 @@
     if (phase === 'playing') startVideo(cur); else stopVideo();
     if (phase === 'idle') renderLobby();
     renderMembers();
+    if (phase === 'calling' && !confetti.length) dust();
+    if (phase !== 'calling' && phase !== 'result' || confetti.length && confetti[0].dust && phase !== 'calling') confetti = [];
     if (phase === 'calling') {
       fit($('callName'), cur.singer);
       art($('callArt'), cur.videoId);
@@ -132,7 +141,7 @@
       verdict(null, state.combo);
     }
     if (phase === 'result') renderResult();
-    else { shownResult = null; confetti = []; }
+    else { shownResult = null; $('result').className = 'screen scene'; }
   }
 
   /* O som de cada mudança de cena. Na reconexão a cena é a mesma, então nada se repete. */
@@ -222,6 +231,7 @@
   }
   function react(emoji) {
     var box = $('reactions');
+    cheer();
     if (!awake || box.childNodes.length > 24) return;
     var node = el('span', '', emoji);
     node.style.left = (box.className && window.innerWidth > window.innerHeight ? 26 + Math.random() * 20 : 8 + Math.random() * 84) + '%';
@@ -236,7 +246,9 @@
     $('resultWho').textContent = cur.singer + ' cantou ' + cur.title;
     $('resultPhrase').textContent = '';
     $('resultPlace').textContent = '';
-    $('resultCombo').textContent = '';
+    $('result').className = 'screen scene suspense';
+    $('seal').className = 'display';
+    pose($('resultMico'), 'anuncia');
     renderParts();
     setTimeout(function () { if (shownResult === cur.id) sound.play('drums'); }, 900);
     var stars = $('resultStars');
@@ -259,15 +271,38 @@
         if (n >= k * 20 + 10) stars.childNodes[k].setAttribute('class', 'on');
       }
       if (p < 1) { setTimeout(count, 40); return; }
-      $('resultPhrase').textContent = score >= 90 ? 'Uma estrela nasceu!' : score >= 75 ? 'Mandou muito bem!'
-        : score >= 50 ? 'Segurou o palco!' : score >= 25 ? 'Valeu a coragem!' : 'Chegue mais perto do microfone!';
-      $('resultParts').className = 'shown';
-      var place = state.ranking.map(function (r) { return r.id; }).indexOf(cur.id) + 1;
-      if (place) $('resultPlace').textContent = place + 'º lugar da noite';
-      if (state.bestCombo > 1) $('resultCombo').textContent = 'Maior combo: ' + state.bestCombo;
-      sound.play('applause', score);
-      if (score >= 75) celebrate();
+      reveal(cur, score);
     })();
+  }
+
+  /* A plateia pula com as reações e com os aplausos. */
+  var cheerTimer = null;
+  function cheer() {
+    clearTimeout(cheerTimer);
+    var set = $('result');
+    if (set.className.indexOf(' cheer') < 0) set.className += ' cheer';
+    cheerTimer = setTimeout(function () { set.className = set.className.replace(' cheer', ''); }, 1800);
+  }
+  /* Depois do suspense: cada nível tem a sua cena, e os detalhes entram um por vez. */
+  function reveal(cur, score) {
+    var level = score >= 90 ? 'star' : score >= 75 ? 'high' : score >= 40 ? 'mid' : 'low';
+    var place = state.ranking.map(function (r) { return r.id; }).indexOf(cur.id) + 1;
+    var record = place === 1 && state.ranking.length > 1;
+    $('resultPhrase').textContent = { star: 'Uma estrela nasceu!', high: 'A plateia ficou de pé!', mid: 'Segurou o palco!',
+      low: state.parts && state.parts.participation < 30 ? 'Chegue mais perto do microfone!' : 'Valeu a coragem!' }[level];
+    $('result').className = 'screen scene ' + level;
+    pose($('resultMico'), level === 'star' || level === 'high' ? 'comemora' : level === 'mid' ? 'anuncia' : 'consola');
+    sound.play('applause', score);
+    if (level !== 'low') cheer();
+    if (score >= 75) celebrate(level === 'star');
+    later(700, function () { $('resultParts').className = 'shown'; });
+    later(1500, function () {
+      var line = place ? place + 'º lugar da noite' : '';
+      if (state.bestCombo > 1) line += (line ? ', ' : '') + 'maior combo: ' + state.bestCombo;
+      $('resultPlace').textContent = line;
+      if (record) $('seal').className = 'display shown';
+    });
+    function later(ms, run) { setTimeout(function () { if (shownResult === cur.id) run(); }, ms); }
   }
 
   function renderParts() {
@@ -286,24 +321,49 @@
     });
   }
 
-  var confetti = [];
-  function celebrate() {
-    if (CALM) return;
-    var canvas = $('confetti'), ctx = canvas.getContext('2d'), h = canvas.height = 540;
-    var w = canvas.width = 960;
-    for (var i = 0; i < 110; i++) {
-      confetti.push({ x: Math.random() * w, y: -Math.random() * h, s: 4 + Math.random() * 7,
-        v: 1.6 + Math.random() * 2.6, a: Math.random() * 6, c: COLORS[i % 3 ? 0 : 1] });
+  /* Partículas num canvas pequeno: confete, chuva dourada e a poeira do refletor. */
+  var confetti = [], drawing = false, lite = CALM;
+  function celebrate(gold) {
+    for (var i = 0; i < (gold ? 150 : 110); i++) {
+      confetti.push({ x: Math.random() * 960, y: -Math.random() * (gold ? 900 : 540), s: gold ? 2 + Math.random() * 3 : 4 + Math.random() * 7,
+        v: (gold ? 2.6 : 1.6) + Math.random() * 2.6, a: Math.random() * 6, c: COLORS[i % 3 || gold ? 0 : 1], gold: gold });
     }
+    draw();
+  }
+  function dust() {
+    if (confetti.length) return;
+    for (var i = 0; i < 26; i++) {
+      confetti.push({ x: 90 + Math.random() * 330, y: Math.random() * 450, s: 1 + Math.random() * 1.6, v: -0.12 - Math.random() * 0.2, a: Math.random() * 6, c: '#ffcf8a', dust: true });
+    }
+    draw();
+  }
+  function draw() {
+    if (lite) { confetti = []; return; }
+    if (drawing) return;
+    drawing = true;
+    var canvas = $('confetti'), ctx = canvas.getContext('2d'), w = canvas.width = 960, h = canvas.height = 540;
+    var frames = 0, since = Date.now();
     (function frame() {
       ctx.clearRect(0, 0, w, h);
       confetti = confetti.filter(function (c) { return c.y < h + 20; });
       confetti.forEach(function (c) {
-        c.y += c.v; c.a += 0.07;
+        c.y += c.v; c.a += c.dust ? 0.015 : 0.07;
+        if (c.dust && c.y < 0) c.y = 450;
         ctx.fillStyle = c.c;
-        ctx.fillRect(c.x + Math.sin(c.a) * 14, c.y, c.s, c.s * Math.abs(Math.cos(c.a)) + 1);
+        ctx.globalAlpha = c.dust ? 0.2 + 0.25 * Math.sin(c.a) : 1;
+        if (c.dust) ctx.fillRect(c.x + Math.sin(c.a) * 12, c.y, c.s, c.s);
+        else if (c.gold) ctx.fillRect(c.x, c.y, c.s, c.s * 5 * Math.abs(Math.cos(c.a)) + 2);
+        else ctx.fillRect(c.x + Math.sin(c.a) * 14, c.y, c.s, c.s * Math.abs(Math.cos(c.a)) + 1);
       });
+      // TV lenta: abaixo de 30 quadros por segundo, fica no modo leve até recarregar.
+      frames++;
+      if (Date.now() - since >= 1500) {
+        if (frames < 45) { lite = true; confetti = []; document.body.className = 'lite'; }
+        frames = 0;
+        since = Date.now();
+      }
       if (confetti.length) requestAnimationFrame(frame);
+      else { drawing = false; ctx.clearRect(0, 0, w, h); }
     })();
   }
 
@@ -395,9 +455,25 @@
   $('startBtn').onclick = function () {
     awake = true;
     sound.unlock();
+    preload();
     loadApi();
     render();
   };
+  var set = document.querySelectorAll('.mico[data-pose]');
+  for (var m = 0; m < set.length; m++) pose(set[m], set[m].getAttribute('data-pose'));
+  /* Letreiro em volta do palco: acende por inteiro nas melhores notas. */
+  for (var n = 0; n < 34; n++) {
+    var bulb = document.createElement('i'), side = n < 10 ? 0 : n < 24 ? 1 : 2, k = side === 0 ? n : side === 1 ? n - 10 : n - 24;
+    bulb.style.left = side === 0 ? '1.6%' : side === 2 ? '98.4%' : 8.5 + k * 6.4 + '%';
+    bulb.style.top = side === 1 ? '2.6%' : 5 + k * 8 + '%';
+    if (n % 2) bulb.className = 'odd';
+    $('bulbs').appendChild(bulb);
+  }
+  /* As outras poses e cenas carregam antes de serem usadas, para não piscar. */
+  function preload() {
+    ['comemora', 'consola'].forEach(function (name) { pose(new Image(), name); });
+    new Image().src = '/art/cena-resultado.jpg';
+  }
   function showMute() { $('mute').textContent = sound.muted() ? 'Ligar sons' : 'Silenciar'; }
   $('mute').onclick = function () {
     sound.toggle();

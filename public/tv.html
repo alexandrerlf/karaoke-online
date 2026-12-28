@@ -53,12 +53,16 @@
     </section>
   </main>
 
-  <main id="calling" class="screen center" hidden>
-    <p class="lead">No palco agora</p>
-    <h1 id="callName" class="title"></h1>
-    <div class="song"><img id="callArt" alt=""><p id="callTitle"></p></div>
-    <p class="lead">Toque em “Cantar” no celular <span id="callTime"></span></p>
-    <p id="upNext" class="soft"></p>
+  <main id="calling" class="screen scene" hidden>
+    <div class="set"></div>
+    <img class="mico" data-pose="anuncia" alt="">
+    <div class="copy">
+      <p class="lead">No palco agora</p>
+      <h1 id="callName" class="title"></h1>
+      <div class="song"><img id="callArt" alt=""><p id="callTitle"></p></div>
+      <p class="lead">Toque em “Cantar” no celular <span id="callTime"></span></p>
+      <p id="upNext" class="soft"></p>
+    </div>
     <p class="corner soft"><b id="address2"></b>, sala <b id="code2"></b></p>
   </main>
 
@@ -66,14 +70,22 @@
     <h1 class="title">Silêncio no estúdio…</h1>
   </main>
 
-  <main id="result" class="screen center" hidden>
-    <p id="resultWho" class="lead"></p>
-    <h1 id="resultScore" class="score"></h1>
-    <p id="resultStars" class="stars"></p>
-    <p id="resultPhrase" class="display phrase"></p>
-    <div id="resultParts"></div>
-    <p id="resultPlace" class="lead"></p>
-    <p id="resultCombo" class="soft"></p>
+  <main id="result" class="screen scene" hidden>
+    <div class="set"></div>
+    <div class="shade"></div>
+    <div id="bulbs"></div>
+    <img id="resultMico" class="mico" alt="">
+    <div class="copy">
+      <p id="resultWho" class="lead"></p>
+      <h1 id="resultScore" class="score"></h1>
+      <p id="resultStars" class="stars"></p>
+      <p id="resultPhrase" class="display phrase"></p>
+      <div id="resultParts"></div>
+      <p id="resultPlace" class="lead"></p>
+    </div>
+    <p id="seal" class="display">Recorde<br>da noite</p>
+    <div class="crowd back"></div>
+    <div class="crowd front"></div>
   </main>
 
   <canvas id="confetti" aria-hidden="true"></canvas>

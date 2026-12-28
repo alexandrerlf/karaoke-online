@@ -71,6 +71,9 @@ test('sala inexistente, páginas, QR e tentativa de sair da pasta pública', asy
   for (const p of ['/..%2fpackage.json', '/..%2fsrc%2fmain.js', '/%00.js', '/nada.js']) {
     assert.equal((await fetch(base + p)).status, 404, p);
   }
+  for (const [p, mime] of [['/art/mico-anuncia.webp', 'image/webp'], ['/art/mico-anuncia.png', 'image/png'], ['/art/cena-chamada.jpg', 'image/jpeg']]) {
+    assert.equal((await fetch(base + p)).headers.get('content-type'), mime);
+  }
   assert.equal((await fetch(base + '/%E0%A4%A')).status, 400);
   assert.equal((await fetch(base + '/api/search?q=x&code=ZZZZ')).status, 404);
 });

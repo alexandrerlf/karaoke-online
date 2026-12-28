@@ -66,3 +66,9 @@ segundos para tocar em "Cantar".
 Os efeitos são sintetizados com Web Audio em `public/tv-sound.js`; não há
 arquivos de som nem licenças de terceiros. Durante a música nenhum efeito toca,
 porque vazaria para o microfone. "Silenciar" fica salvo no navegador da TV.
+
+## Arte da TV
+
+`public/art` tem as poses do mico (WebP, com PNG para TVs antigas), os cenários e
+a plateia. Tudo é gerado por `python3 scripts/arte.py` a partir das imagens
+originais em `docs/superpowers/arte`, criadas com IA para este projeto.

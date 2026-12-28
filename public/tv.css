@@ -53,11 +53,21 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
 .rank small { font-size: 2.3vh; color: var(--po); }
 .rank .pts { font-size: 5vh; }
 
-/* Chamada */
-.song { display: flex; align-items: center; margin: 3vh 0 5vh; max-width: 80%; font-size: 3.6vh; text-align: left; }
-.song img { height: 13vh; width: 23.1vh; object-fit: cover; border-radius: 1.4vh; margin-right: 2.4vh; box-shadow: 0 1.5vh 4vh rgba(26,7,17,.6); }
-#upNext { margin-top: 3vh; }
-.corner { position: absolute; left: 4vw; bottom: 5vh; }
+/* Cenas com o mico: cenário no fundo, mico no palco, plateia na frente. */
+.scene { padding: 0; overflow: hidden; }
+.set, .shade { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: 50% 100%; }
+#calling .set { background-image: url('/art/cena-chamada.jpg'); animation: lightUp .7s .15s both; }
+#result .set { background-image: url('/art/cena-resultado.jpg'); }
+.mico { position: absolute; bottom: 6vh; height: 88vh; width: auto; transform-origin: 50% 100%; }
+#calling .mico { left: 9vw; animation: enter .65s .3s cubic-bezier(.2,.9,.3,1.15) both, breathe 3.4s 1s ease-in-out infinite; }
+.copy { position: absolute; }
+#calling .copy { left: 51vw; right: 4vw; top: 0; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; animation: rise-in .6s .65s both; }
+#calling .title { margin: .5vh 0 1vh; }
+.song { display: flex; align-items: center; margin: 3vh 0 4vh; max-width: 100%; font-size: 3.4vh; line-height: 1.3; text-align: left; }
+.song p { max-height: 3.9em; overflow: hidden; }
+.song img { flex: none; height: 13vh; width: 23.1vh; object-fit: cover; border-radius: 1.4vh; margin-right: 2.4vh; box-shadow: 0 1.5vh 4vh rgba(26,7,17,.6); }
+#upNext { margin-top: 1.5vh; }
+.corner { position: absolute; left: 51vw; bottom: 5vh; }
 
 /* Palco: a faixa fica fora do vídeo, nada cobre o player. */
 #stage { position: absolute; z-index: 1; top: 0; left: 0; width: 100%; height: 100%; background: #000; }
@@ -82,20 +92,44 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
 #combo { font-size: 3vh; min-height: 1.2em; font-weight: 700; color: var(--luz); }
 #stageScore { flex: none; width: 9vw; text-align: right; font-size: 11vh; line-height: 1; color: var(--luz); }
 
-/* Resultado */
-.score { font-size: 38vh; line-height: .95; color: var(--luz); text-shadow: 0 0 14vh rgba(255,207,138,.5); }
-.stars { font-size: 7vh; line-height: 1; margin: 1vh 0 2vh; }
+/* Resultado: a luz, o mico, o letreiro e a plateia mudam com a nota. */
+#result .mico { left: 4vw; height: 78vh; bottom: 9vh; animation: pop-in .5s cubic-bezier(.2,.9,.3,1.3) both, breathe 3.4s .6s ease-in-out infinite; }
+#result.suspense .mico { animation: none; }
+.shade { background: radial-gradient(ellipse 60% 75% at 60% 45%, rgba(26,7,17,.35) 0, rgba(26,7,17,.88) 100%); transition: opacity .7s; }
+#result.low .shade { opacity: .8; }
+#result.mid .shade { opacity: .45; }
+#result.high .shade { opacity: .15; }
+#result.star .shade { opacity: 0; }
+#result .copy { left: 45vw; right: 9vw; top: 16vh; text-align: center; text-shadow: 0 .3vh 1.6vh rgba(26,7,17,.75); }
+#resultWho { font-size: 3.4vh; max-height: 2.8em; overflow: hidden; }
+.score { font-size: 30vh; line-height: .95; color: var(--luz); text-shadow: 0 .6vh 3vh rgba(26,7,17,.7); }
+.stars { font-size: 6.4vh; line-height: 1; margin: .5vh 0 1vh; }
 .stars svg { margin: 0 .5vh; transform: scale(.7); transition: transform .35s cubic-bezier(.3,1.8,.5,1), fill .2s; }
 .stars svg.on { transform: scale(1); }
-.phrase { font-size: 6.5vh; min-height: 1.1em; }
-.part { display: inline-block; width: 17vw; margin: 0 1.4vw; text-align: left; }
-.part span { color: var(--po); }
-.part b { float: right; }
-.part i { display: block; height: 1.1vh; margin-top: .6vh; border-radius: 1vh; overflow: hidden; background: rgba(255,244,232,.18); }
-.part i i { margin: 0; background: var(--luz); }
-#resultParts { margin: 2.5vh 0; min-height: 6.5vh; opacity: 0; transition: opacity .6s; }
+.phrase { font-size: 6vh; min-height: 1.1em; }
+#resultParts { margin: 1.6vh 0; opacity: 0; transition: opacity .5s; }
 #resultParts.shown { opacity: 1; }
-#resultPlace { min-height: 1.4em; color: var(--po); }
+.part { display: inline-block; width: 19vw; margin: 0 1vw 1.2vh; text-align: left; font-size: 2.8vh; }
+.part b { float: right; }
+.part i { display: block; height: 1vh; margin-top: .3vh; border-radius: 1vh; overflow: hidden; background: rgba(26,7,17,.55); }
+.part i i { margin: 0; background: var(--luz); }
+#resultPlace { font-size: 3.2vh; min-height: 1.4em; }
+#seal { position: absolute; right: 5.5vw; top: 25vh; width: 21vh; height: 21vh; padding-top: 5.6vh; border-radius: 50%; border: .6vh double var(--veludo); background: var(--luz); color: var(--veludo); font-size: 4vh; text-align: center; box-shadow: 0 1.5vh 5vh rgba(26,7,17,.6); opacity: 0; transform: rotate(12deg) scale(1.8); transition: transform .45s cubic-bezier(.3,1.5,.5,1), opacity .25s; }
+#seal.shown { opacity: 1; transform: rotate(12deg) scale(1); }
+#bulbs i { position: absolute; width: 1.9vh; height: 1.9vh; margin: -.95vh; border-radius: 50%; background: #6b2a2a; }
+#bulbs i::after { content: ''; position: absolute; top: -1.6vh; left: -1.6vh; width: 5.1vh; height: 5.1vh; border-radius: 50%; background: radial-gradient(circle, #fff4e8 0, #ffcf8a 20%, rgba(255,150,70,.45) 38%, rgba(255,140,60,0) 70%); opacity: 0; transition: opacity .5s; }
+#result.mid #bulbs .odd::after { opacity: .7; }
+#result.high #bulbs i::after { opacity: .8; }
+#result.star #bulbs i::after { opacity: 1; animation: marquee 1.6s infinite alternate ease-in-out; }
+#result.star #bulbs .odd::after { animation-delay: -1.6s; }
+.crowd { position: absolute; left: 0; width: 100%; height: 26vh; bottom: -7vh; background-repeat: repeat-x; background-size: auto 100%; background-position: 50% 0; transition: transform .6s cubic-bezier(.3,1.3,.5,1); }
+.crowd.back { background-image: url('/art/plateia-fundo.png'); transform: translateY(3vh); }
+.crowd.front { background-image: url('/art/plateia-frente.png'); bottom: -11vh; background-position: 30% 0; }
+#result.low .crowd, #result.suspense .crowd { transform: translateY(6vh); }
+#result.high .crowd.back, #result.star .crowd.back { transform: translateY(-3vh); }
+#result.high .crowd.front, #result.star .crowd.front { transform: translateY(-2vh); }
+#result.cheer .crowd { animation: jump .45s infinite alternate ease-in-out; }
+#result.cheer .crowd.front { animation-delay: -.2s; }
 
 #confetti, #reactions { position: absolute; z-index: 5; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
 #reactions.playing { top: auto; bottom: 0; height: 17%; } /* só na faixa, sem cobrir o vídeo */
@@ -106,10 +140,17 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
 #skip.armed { background: var(--blush); border-color: var(--blush); color: var(--coxia); border-radius: 2vh; }
 #notice { position: absolute; z-index: 7; left: 50%; top: 3vh; transform: translateX(-50%); width: max-content; max-width: 86vw; padding: 1.4vh 3vh; border-radius: 6vh; background: var(--marfim); color: var(--coxia); font-weight: 700; box-shadow: 0 1vh 5vh rgba(26,7,17,.6); }
 
+@keyframes lightUp { 0% { opacity: 0; } 30% { opacity: .5; } 45% { opacity: .25; } 100% { opacity: 1; } }
+@keyframes enter { 0% { transform: translateX(-60vw) rotate(-5deg); } 100% { transform: none; } }
+@keyframes breathe { 0%, 100% { transform: none; } 50% { transform: scale(1.006,1.014); } }
+@keyframes rise-in { 0% { opacity: 0; transform: translateY(4vh); } 100% { opacity: 1; transform: none; } }
+@keyframes pop-in { 0% { transform: scale(.92,.86); } 100% { transform: none; } }
+@keyframes marquee { 0% { opacity: .55; } 100% { opacity: 1; } }
+@keyframes jump { 0% { transform: translateY(2vh); } 100% { transform: translateY(-3vh); } }
 @keyframes pop { 0% { transform: scale(0); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
 @keyframes rise { 0% { transform: translateY(100%) scale(.5); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-75vh) scale(1.1); opacity: 0; } }
 @keyframes hop { 0% { transform: translateY(100%); opacity: 0; } 30% { transform: translateY(-5vh); opacity: 1; } 75% { transform: translateY(-5vh); opacity: 1; } 100% { transform: translateY(-9vh); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .half, #light, .stars svg, #trail i { transition: none; } #members .avatar.new, #rating.pop { animation: none; } #confetti { display: none; } }
+@media (prefers-reduced-motion: reduce) { .half, #light, .stars svg, #trail i { transition: none; } #members .avatar.new, #rating.pop, .set, .mico, .copy, .crowd, #bulbs i::after, #calling .set, #calling .mico, #calling .copy, #result .mico, #result.cheer .crowd, #result.star #bulbs i::after { animation: none; } .crowd, .shade, #seal { transition: none; } #confetti { display: none; } }
 
 /* Em pé (celular ou tablet): as medidas passam a seguir a largura. */
 @media (max-aspect-ratio: 1/1) {
@@ -141,9 +182,16 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
   .rank .who { padding: 0 3vw; }
   .rank small { font-size: 3.4vw; }
 
-  .song { flex-direction: column; max-width: 100%; margin: 5vw 0 7vw; font-size: 4.8vw; text-align: center; }
-  .song img { width: 62vw; height: 34.9vw; border-radius: 3vw; margin: 0 0 4vw; }
-  .corner { left: 6vw; right: 34vw; bottom: 6vw; font-size: 3.4vw; text-align: left; overflow-wrap: anywhere; }
+  /* Texto em cima, mico embaixo, no centro do refletor. */
+  #calling .set { background-position: 17% 100%; }
+  #calling .mico { left: 50%; height: 44vh; bottom: 7vh; margin-left: -15vh; }
+  #calling .copy { left: 6vw; right: 6vw; top: 15vw; height: auto; display: block; text-align: center; }
+  #calling .title { width: max-content; margin: 0 auto; }
+  .song { justify-content: center; margin: 3vw 0; font-size: 4.4vw; }
+  .song p { max-height: 3.9em; }
+  .song img { width: 28vw; height: 15.7vw; border-radius: 2vw; margin-right: 3vw; }
+  #upNext { margin-top: 1vw; }
+  .corner { left: 6vw; right: 34vw; top: 5vw; bottom: auto; font-size: 3.4vw; text-align: left; overflow-wrap: anywhere; }
 
   /* Vídeo em 16:9 no alto; o painel de quem canta ocupa o resto. */
   #video { height: 56.25vw; }
@@ -161,13 +209,18 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
   .room { position: absolute; left: 6vw; bottom: 6vw; margin: 0; font-size: 3.4vw; }
   .room b { font-size: 5.5vw; }
 
-  .score { font-size: 46vw; }
-  #resultParts { width: 100%; margin: 4vw 0; min-height: 44vw; }
-  .part { display: block; width: auto; margin: 0 4vw 2.5vw; }
-  .part i { height: 1.8vw; margin-top: .8vw; }
-  .stars { font-size: 11vw; margin: 3vw 0 5vw; }
-  .stars svg { margin: 0 1vw; }
-  .phrase { font-size: 8.5vw; }
+  #result .mico { left: 50%; height: 34vh; bottom: 6vh; margin-left: -11vh; }
+  #result .copy { left: 6vw; right: 6vw; top: 13vh; }
+  #resultWho { font-size: 4.2vw; white-space: nowrap; text-overflow: ellipsis; }
+  .score { font-size: 17vh; }
+  .stars { font-size: 5vh; }
+  .phrase { font-size: 7.6vw; }
+  .part { width: 40vw; margin: 0 1.5vw 1.6vw; font-size: 4vw; }
+  .part i { height: 1.6vw; margin-top: .4vw; }
+  #resultPlace { font-size: 4.4vw; }
+  #seal { right: 4vw; top: auto; bottom: 19vh; width: 25vw; height: 25vw; padding-top: 6.6vw; font-size: 4.8vw; border-width: .8vw; }
+  .crowd { height: 17vh; bottom: -5vh; }
+  .crowd.front { bottom: -8vh; }
   #reactions.playing { top: 56.25vw; bottom: auto; height: calc(100% - 56.25vw); }
   #reactions span, #reactions.playing span { font-size: 11vw; }
   #reactions.playing span { animation: rise 3s ease-out forwards; }
@@ -184,13 +237,18 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
   .ticket img { width: 30vw; height: 30vw; }
   .rank { margin-top: 2vw; }
   .rank li:nth-child(n+3) { display: none; }
-  .song { margin: 3vw 0; }
-  .song img { width: 44vw; height: 24.8vw; }
+  #calling .copy { top: 11vw; }
+  #calling .mico { height: 38vh; margin-left: -12vh; }
+  #upNext { display: none; }
   .strip { padding: 2vw 6vw 19vw; }
   #stageScore { font-size: 20vw; }
   #trail { height: 10vw; }
-  .score { font-size: 28vw; }
-  .stars { font-size: 8vw; margin: 1vw 0 2vw; }
-  #resultParts { min-height: 0; margin: 1vw 0; }
-  .part { display: inline-block; width: 40vw; margin: 0 1.5vw 1.5vw; }
+  #result .copy { top: 12vh; }
+  .score { font-size: 14vh; }
+  .phrase { font-size: 6vw; }
+  .part { font-size: 3.4vw; margin-bottom: 1vw; }
+  #result .mico { height: 29vh; margin-left: -10vh; }
 }
+
+/* Modo leve: TV que não chega a 30 quadros por segundo. */
+.lite .mico, .lite .crowd, .lite #bulbs i::after { animation: none !important; }
