@@ -4,6 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="only light">
+  <script>
+    // O Samsung Internet recolore as páginas no modo escuro, a menos que elas se declarem escuras.
+    if (/SamsungBrowser/.test(navigator.userAgent)) {
+      document.querySelector('meta[name=color-scheme]').content = 'dark';
+      document.documentElement.style.colorScheme = 'dark';
+    }
+  </script>
   <title>Dó Ré Mico: karaokê</title>
   <link rel="icon" type="image/png" href="/art/icone.png">
   <link rel="apple-touch-icon" href="/art/icone.png">

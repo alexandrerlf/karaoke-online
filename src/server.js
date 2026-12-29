@@ -91,12 +91,14 @@ export function createApp({ youtubeKey, publicUrl, fetch = globalThis.fetch } = 
       }
     }
 
-    const qr = pathname.match(/^\/qr\/([A-Z]{4})\.svg$/);
+    const qr = pathname.match(/^\/qr\/([A-Z]{4})\.(png|svg)$/);
     if (qr) {
       const proto = (req.headers['x-forwarded-proto'] ?? 'http').split(',')[0].trim();
       const base = publicUrl ?? `${proto}://${req.headers.host}`;
-      const svg = await QRCode.toString(`${base}/s/${qr[1]}`, { type: 'svg', margin: 2 });
-      return reply(200, 'image/svg+xml', svg);
+      const link = `${base}/s/${qr[1]}`;
+      // PNG: o modo escuro de alguns celulares apaga o contraste do SVG. O SVG fica para TVs com a página antiga aberta.
+      return qr[2] === 'png' ? reply(200, 'image/png', await QRCode.toBuffer(link, { width: 740, margin: 2 }))
+        : reply(200, 'image/svg+xml', await QRCode.toString(link, { type: 'svg', margin: 2 }));
     }
 
     const file = pathname === '/' ? 'tv.html'

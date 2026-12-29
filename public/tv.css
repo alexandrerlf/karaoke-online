@@ -223,6 +223,15 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
 /* Em pé (celular ou tablet): as medidas passam a seguir a largura. */
 @media (max-aspect-ratio: 1/1) {
   body { font-size: 4.2vw; }
+  /* Texto em cima, mico no espaço que sobrar. Nada de altura em vh para ele: no celular
+     o vh conta a barra do navegador, e a cabeça acabava em cima do texto. */
+  #start, #calling, #result, #final, #lobby.solo { display: flex; flex-direction: column; align-items: stretch; }
+  #start { padding: 9vw 6vw 5vw; }
+  #calling { padding: 24vw 6vw 14vw; }
+  #result { padding: 24vw 6vw 11vw; }
+  #final { padding: 26vw 5vw 9vw; }
+  #start .copy, #calling .copy, #result .copy { position: relative; order: 1; flex: none; top: 0; left: 0; right: 0; width: auto; height: auto; }
+  #start .mico, #lobby.solo .mico, #calling .mico, #result .mico { position: relative; order: 2; flex: 1 1 0; min-height: 0; top: 0; left: 0; bottom: 0; width: 100%; height: auto; margin: 3vw 0 0; object-fit: contain; object-position: 50% 100%; }
   .onTv { display: none; }
   .onPhone { display: block; }
   .lobby { padding: 6vh 6vw; }
@@ -230,8 +239,6 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
   .title { font-size: 17vw; }
   #opening .title { font-size: 9.4vw; }
   #start .set { background-image: linear-gradient(180deg, rgba(26,7,17,.55) 0, rgba(26,7,17,.62) 58%, rgba(26,7,17,0) 80%), url('/art/cena-inicio.jpg'); background-position: 82% 100%; }
-  #start .copy { left: 6vw; right: 6vw; width: auto; top: 5vh; height: auto; }
-  #start .mico { left: 0; right: 0; margin: 0 auto; bottom: 3vh; height: calc(92vh - 113vw); max-height: 100vw; } /* o que sobra abaixo dos textos */
   .sign { padding: 4.5vw 8vw 5.5vw; margin-bottom: 4vw; border-width: 3vw; border-radius: 5vw; }
   .sign .logo { font-size: 15vw; }
   .sign .bulbs { top: -1.5vw; left: -1.5vw; right: -1.5vw; bottom: -1.5vw; }
@@ -241,11 +248,8 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
   #light { background: radial-gradient(ellipse 95% 55% at 50% 44%, rgba(255,150,80,.22) 0, rgba(255,130,90,.08) 45%, rgba(26,7,17,.72) 100%); }
 
   .lobby, .lobby.solo { flex-direction: column; justify-content: center; align-items: center; text-align: center; }
-  .lobby.solo { justify-content: flex-start; padding-top: 18vw; }
-  /* O mico cresce até perto do convite: a altura é o que sobra abaixo dele. */
-  #lobby.solo .mico { left: 0; right: 0; margin: 0 auto; bottom: 2vh; height: calc(98vh - 109vw); max-height: 115vw; }
-  #lobby.solo.long .mico { height: calc(98vh - 121vw); }
-  #lobby.solo.empty .mico { height: calc(98vh - 85vw); }
+  .lobby.solo { justify-content: flex-start; padding: 18vw 6vw 5vw; }
+  .empty #members { display: none; }
   .invite { flex: none; width: 100%; }
   .invite h1, .solo .invite h1 { font-size: 12vw; margin-bottom: 5vw; }
   .ticket { padding: 3.5vw; border-radius: 4vw; text-align: left; max-width: 100%; }
@@ -270,8 +274,7 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
 
   /* Texto em cima, mico embaixo, no centro do refletor. */
   #calling .set { background-position: 17% 100%; }
-  #calling .mico { left: 50%; height: 44vh; bottom: 7vh; margin-left: -15vh; }
-  #calling .copy { left: 6vw; right: 6vw; top: 24vw; height: auto; display: block; text-align: center; }
+  #calling .copy { display: block; text-align: center; }
   #calling .title { width: max-content; margin: 0 auto; }
   .now { justify-content: center; }
   .now .avatar { width: 11vw; height: 11vw; margin-right: 3vw; }
@@ -296,8 +299,6 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
   .room { position: absolute; left: 6vw; bottom: 6vw; margin: 0; font-size: 3.4vw; }
   .room b { font-size: 5.5vw; }
 
-  #result .mico { left: 50%; height: 34vh; bottom: 6vh; margin-left: -11vh; }
-  #result .copy { left: 6vw; right: 6vw; top: 13vh; }
   #resultWho { font-size: 4.2vw; white-space: nowrap; text-overflow: ellipsis; }
   .score { font-size: 17vh; }
   .stars { font-size: 5vh; }
@@ -326,58 +327,51 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
   .about span { min-height: 0; font-size: 3.7vw; line-height: 1.3; }
   .invite .waiting, .solo .invite .waiting { font-size: 7.4vw; max-width: none; white-space: normal; }
   .team0, .team1 { right: 1vw; top: -1vw; padding: 0 1.6vw; border-radius: 3vw; font-size: 3.2vw; }
-  #finalTitle { top: 13vh; font-size: 9vw; }
-  #sides { top: 26vh; flex-wrap: wrap; }
-  .side { width: 42vw; padding: 4vw 2vw; border-radius: 4vw; }
+  #finalTitle { position: relative; left: 0; right: 0; top: 0; font-size: 9vw; }
+  #sides { position: relative; left: 0; right: 0; top: 0; flex: 1 1 0; min-height: 0; margin-top: 6vw; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(0, 1fr); grid-column-gap: 6vw; align-items: stretch; }
+  .side { width: auto; min-width: 0; padding: 4vw 2vw; border-radius: 4vw; }
   .side .avatar { width: 15vw; height: 15vw; }
   .side .avatar + .avatar { margin-left: -7vw; }
   .side h2 { font-size: 5vw; margin-top: 2vw; }
   .points { font-size: 17vw; white-space: nowrap; }
   .points.absent { font-size: 13vw; line-height: 1.44; }
   .side .soft { font-size: 3.4vw; }
-  #finalMico { order: 3; height: 36vh; margin: 3vh auto 0; }
+  #finalMico { grid-column: 1 / 3; grid-row: 2; width: 100%; height: 100%; margin: 0; padding-top: 5vw; object-fit: contain; object-position: 50% 100%; }
   #notice { width: 88vw; max-width: 88vw; padding: 3vw 5vw; border-radius: 5vw; text-align: center; }
 }
 
 /* Em pé, mas mais larga (perto de 9:12): sobra menos altura. */
 @media (min-aspect-ratio: 13/20) and (max-aspect-ratio: 1/1) {
   .lobby { padding: 12vw 6vw 3vh; }
-  #start .copy { top: 3vh; }
   .sign { padding: 3vw 7vw 4vw; margin-bottom: 3vw; border-width: 2.4vw; }
   .sign .logo { font-size: 12vw; }
   #start .lead { font-size: 4vw; }
   #start .btn { font-size: 4vw; padding: 2.4vw 8vw; margin-top: 3vw; }
   #start .soft { display: none; }
-  #start .mico { height: 34vh; }
   .lobby.solo { padding-top: 12vw; }
-  #lobby.solo .mico { height: 35vh; }
-  #lobby.solo.long .mico { height: 24vh; }
-  #lobby.solo.empty .mico { height: 49vh; }
   #members { height: 16vw; margin-top: 2vw; }
   .guest .avatar { width: 10vw; height: 10vw; }
   .invite h1, .solo .invite h1 { font-size: 7vw; margin-bottom: 3vw; white-space: nowrap; }
   .ticket img { width: 30vw; height: 30vw; }
   .rank { margin-top: 2vw; }
   .rank li:nth-child(n+3) { display: none; }
-  #calling .copy { top: 17vw; }
+  #start { padding: 5vw 6vw 3vw; }
+  #calling { padding: 17vw 6vw 8vw; }
+  #result { padding: 16vw 6vw 6vw; }
+  #final { padding: 19vw 5vw 6vw; }
   .corner { top: 11.5vw; }
   #tools { top: 3vw; }
-  #finalTitle { top: 14vh; font-size: 4.9vw; }
-  #sides { top: 23vh; }
+  #finalTitle { font-size: 4.9vw; }
   .side .avatar { width: 11vw; height: 11vw; }
   .side .avatar + .avatar { margin-left: -4vw; }
   .points, .points.absent { font-size: 12vw; line-height: 1.1; }
-  #finalMico { height: 32vh; margin-top: 2vh; }
-  #calling .mico { height: 38vh; margin-left: -12vh; }
   #upNext { display: none; }
   .strip { padding: 2vw 6vw 19vw; }
   #stageScore { font-size: 20vw; }
   #trail { height: 10vw; }
-  #result .copy { top: 12vh; }
   .score { font-size: 14vh; }
   .phrase { font-size: 6vw; }
   .part { font-size: 3.4vw; margin-bottom: 1vw; }
-  #result .mico { height: 29vh; margin-left: -10vh; }
 }
 
 /* Modo leve: TV que não chega a 30 quadros por segundo. */

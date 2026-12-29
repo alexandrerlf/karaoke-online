@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1a0711">
   <meta name="color-scheme" content="only light">
+  <script>
+    // O Samsung Internet recolore as páginas no modo escuro, a menos que elas se declarem escuras.
+    if (/SamsungBrowser/.test(navigator.userAgent)) {
+      document.querySelector('meta[name=color-scheme]').content = 'dark';
+      document.documentElement.style.colorScheme = 'dark';
+    }
+  </script>
   <title>Dó Ré Mico: cante pelo celular</title>
   <link rel="icon" type="image/png" href="/art/icone.png">
   <link rel="apple-touch-icon" href="/art/icone.png">

@@ -67,7 +67,7 @@ test('mensagens malformadas não derrubam o servidor', async () => {
 test('sala inexistente, páginas, QR e tentativa de sair da pasta pública', async () => {
   const phone = await connect({ t: 'join', code: 'ZZZZ', name: 'Ana' });
   await phone.next(type('gone'));
-  for (const p of ['/', '/entrar', '/s/ABCD', '/qr/ABCD.svg']) assert.equal((await fetch(base + p)).status, 200, p);
+  for (const p of ['/', '/entrar', '/s/ABCD', '/qr/ABCD.svg', '/qr/ABCD.png']) assert.equal((await fetch(base + p)).status, 200, p);
   for (const p of ['/..%2fpackage.json', '/..%2fsrc%2fmain.js', '/%00.js', '/nada.js']) {
     assert.equal((await fetch(base + p)).status, 404, p);
   }

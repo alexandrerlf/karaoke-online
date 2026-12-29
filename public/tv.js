@@ -82,7 +82,7 @@
         offline = false;
         ['code', 'code2', 'code3'].forEach(function (id) { $(id).textContent = room.code; });
         ['address', 'address2'].forEach(function (id) { $(id).textContent = location.host + '\u200b/entrar'; }); // quebra antes da barra, não no meio do nome
-        $('qr').src = '/qr/' + room.code + '.svg';
+        $('qr').src = '/qr/' + room.code + '.png';
       } else if (msg.t === 'state') {
         state = msg.state;
         callEnds = Date.now() + (state.remainingMs || 0);
