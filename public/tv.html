@@ -4,16 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dó Ré Mico: karaokê</title>
+  <link rel="icon" type="image/png" href="/art/icone.png">
+  <link rel="apple-touch-icon" href="/art/icone.png">
   <link rel="stylesheet" href="/base.css">
   <link rel="stylesheet" href="/tv.css">
 </head>
 <body>
   <div id="stage" hidden>
     <div id="video"><div id="player"></div></div>
-    <div class="strip">
-      <span id="stageAvatar" class="avatar"></span>
+    <div id="strip" class="strip">
+      <div id="glow" aria-hidden="true"><i></i><i></i><i></i></div>
+      <img id="stageAvatar" class="avatar" alt="">
       <div class="singer"><p id="stageName" class="display"></p><p id="stageTitle"></p></div>
-      <div id="trail" aria-hidden="true"></div>
+      <canvas id="trail" width="640" height="100" aria-hidden="true"></canvas>
       <div class="verdict"><p id="rating" class="display"></p><p id="combo"></p></div>
       <div class="room"><p>Entre na sala</p><b id="code3"></b></div>
       <p id="stageScore" class="display"></p>
@@ -21,20 +24,29 @@
   </div>
 
   <div id="curtain" aria-hidden="true">
-    <div class="half left velvet"></div><div class="half right velvet"></div>
+    <div class="half left"></div><div class="half right"></div>
   </div>
-  <div id="light" aria-hidden="true"></div>
+  <div id="light" class="off" aria-hidden="true"></div>
 
-  <main id="start" class="screen center">
-    <h1 class="title">Dó Ré Mico</h1>
-    <p class="lead">A TV é o palco. O celular é o microfone.</p>
-    <a class="btn onPhone" href="/entrar">Entrar para cantar</a>
-    <button id="startBtn" class="btn">Abrir o palco</button>
-    <p class="soft onTv">Aperte OK no controle. Está no celular? <a href="/entrar">Entre para cantar</a></p>
-    <p class="soft onPhone">Abra o palco na tela que todos vão ver.</p>
+  <main id="start" class="screen scene">
+    <div class="set"></div>
+    <img class="mico" data-pose="convida" alt="">
+    <div class="copy">
+      <div class="sign">
+        <div id="signBulbs" class="bulbs"></div>
+        <h1 class="logo" aria-label="Dó Ré Mico"><span>Dó Ré</span> <span class="big">Mic<img src="/art/logo-cabeca.png" alt=""></span></h1>
+      </div>
+      <p class="lead">A TV é o palco. O celular é o microfone.</p>
+      <a class="btn onPhone" href="/entrar">Entrar para cantar</a>
+      <button id="startBtn" class="btn">Abrir o palco</button>
+      <p class="soft onTv">Aperte OK no controle. Está no celular? <a href="/entrar">Entre para cantar</a></p>
+      <p class="soft onPhone">Abra o palco na tela que todos vão ver.</p>
+    </div>
   </main>
 
-  <main id="lobby" class="screen lobby" hidden>
+  <main id="lobby" class="screen scene lobby" hidden>
+    <div class="set"></div>
+    <img class="mico" data-pose="convida" alt="">
     <section class="invite">
       <h1 id="lobbyTitle"></h1>
       <div class="ticket">
@@ -57,7 +69,7 @@
     <div class="set"></div>
     <img class="mico" data-pose="anuncia" alt="">
     <div class="copy">
-      <p class="lead">No palco agora</p>
+      <p class="lead now"><img id="callFace" class="avatar" alt="">No palco agora</p>
       <h1 id="callName" class="title"></h1>
       <div class="song"><img id="callArt" alt=""><p id="callTitle"></p></div>
       <p class="lead">Toque em “Cantar” no celular <span id="callTime"></span></p>
@@ -73,7 +85,7 @@
   <main id="result" class="screen scene" hidden>
     <div class="set"></div>
     <div class="shade"></div>
-    <div id="bulbs"></div>
+    <div id="bulbs" class="bulbs"></div>
     <img id="resultMico" class="mico" alt="">
     <div class="copy">
       <p id="resultWho" class="lead"></p>

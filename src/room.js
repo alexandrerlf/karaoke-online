@@ -8,6 +8,7 @@ const MIN_SCORED_MS = 60_000;
 const MAX_MEMBERS = 100;
 const MAX_PER_MEMBER = 5;
 const MAX_QUEUE = 50;
+export const AVATARS = 12;
 const MAX_SEMITONES = 20; // por lote
 
 const newId = () => randomBytes(9).toString('base64url');
@@ -48,7 +49,7 @@ export class Room {
   quality = 0; // quão bem foi o último lote, de 0 a 1
   startedAt = null;
   deadline = null;
-  #members = new Map(); // token -> { id, name }
+  #members = new Map(); // token -> { id, name, avatar }
   #batch = emptyBatch();
   #phrases = new PhraseTracker();
   #lastBatchAt = 0;
@@ -58,16 +59,18 @@ export class Room {
     this.key = newId();
   }
 
-  join(name, token) {
+  join(name, token, avatar) {
     name = clean(name, 20);
     if (!name) throw new RoomError('Digite seu nome.');
     const known = this.#members.get(token);
+    if (!Number.isInteger(avatar) || avatar < 0 || avatar >= AVATARS) avatar = known?.avatar ?? this.#members.size % AVATARS;
     if (known) {
       known.name = name;
+      known.avatar = avatar;
       return { ...known, token };
     }
     if (this.#members.size >= MAX_MEMBERS) throw new RoomError('A sala está cheia.');
-    const member = { id: newId(), name };
+    const member = { id: newId(), name, avatar };
     token = newId();
     this.#members.set(token, member);
     return { ...member, token };
@@ -87,6 +90,7 @@ export class Room {
       title: clean(title, 120) || 'Vídeo do YouTube',
       singerId: memberId,
       singer: member.name,
+      avatar: member.avatar,
     });
     if (this.phase === 'idle') this.#next(now);
   }
@@ -181,7 +185,7 @@ export class Room {
       current: this.current,
       queue: this.queue,
       ranking: this.ranking,
-      members: [...this.#members.values()].map((m) => m.name),
+      members: [...this.#members.values()].map(({ name, avatar }) => ({ name, avatar })),
       notice: this.notice,
       score: this.score,
       parts: this.parts,
@@ -201,8 +205,8 @@ export class Room {
     this.score = computeScore(this.#batch, elapsedSec);
     this.#phrases.finish();
     this.parts = scoreParts(this.#batch, elapsedSec);
-    const { id, singer, title } = this.current;
-    this.ranking = [...this.ranking, { id, singer, title, score: this.score }]
+    const { id, singer, avatar, title } = this.current;
+    this.ranking = [...this.ranking, { id, singer, avatar, title, score: this.score }]
       .sort((a, b) => b.score - a.score)
       .slice(0, 10);
     this.phase = 'result';

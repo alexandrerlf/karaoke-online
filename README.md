@@ -69,6 +69,6 @@ porque vazaria para o microfone. "Silenciar" fica salvo no navegador da TV.
 
 ## Arte da TV
 
-`public/art` tem as poses do mico (WebP, com PNG para TVs antigas), os cenários e
-a plateia. Tudo é gerado por `python3 scripts/arte.py` a partir das imagens
+`public/art` tem as poses do mico (WebP, com PNG para TVs antigas), os cenários, a
+cortina, a plateia, os 12 avatares e o ícone. Tudo é gerado por `python3 scripts/arte.py` a partir das imagens
 originais em `docs/superpowers/arte`, criadas com IA para este projeto.

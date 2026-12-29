@@ -111,7 +111,8 @@ export function createApp({ youtubeKey, publicUrl, fetch = globalThis.fetch } = 
       return reply(404, 'text/plain', 'Not found');
     }
     reply(200, TYPES[path.extname(full)], body,
-      file.startsWith('fonts/') ? { 'cache-control': 'public, max-age=31536000, immutable' } : {});
+      file.startsWith('fonts/') ? { 'cache-control': 'public, max-age=31536000, immutable' }
+        : file.startsWith('art/') ? { 'cache-control': 'public, max-age=86400' } : {});
   }
 
   const server = http.createServer((req, res) => {
@@ -141,7 +142,7 @@ export function createApp({ youtubeKey, publicUrl, fetch = globalThis.fetch } = 
       } else if (msg.t === 'join') {
         const entry = rooms.get(String(msg.code).toUpperCase());
         if (!entry) return send(ws, { t: 'gone' });
-        const member = entry.room.join(msg.name, msg.token);
+        const member = entry.room.join(msg.name, msg.token, msg.avatar);
         attach(ws, entry, { role: 'phone', memberId: member.id });
         send(ws, { t: 'joined', ...member, search: Boolean(youtubeKey) });
       } else return;

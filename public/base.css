@@ -18,14 +18,14 @@ button, input { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; }
 ol { list-style: none; }
 
-/* Veludo: dobras largas e estreitas sobrepostas para não parecer listra. */
-.velvet {
-  background-color: var(--veludo);
-  background-image:
-    linear-gradient(180deg, rgba(26,7,17,.55) 0, rgba(26,7,17,0) 30%, rgba(26,7,17,.75) 100%),
-    repeating-linear-gradient(90deg, rgba(26,7,17,.8) 0, rgba(26,7,17,0) 34px, rgba(255,140,150,.2) 52px, rgba(26,7,17,.1) 70px, rgba(26,7,17,.8) 96px),
-    repeating-linear-gradient(90deg, rgba(26,7,17,.45) 0, rgba(255,125,140,.12) 71px, rgba(26,7,17,.45) 157px);
-}
-.avatar { display: inline-block; flex: none; width: 2.4em; height: 2.4em; line-height: 2.4em; border-radius: 50%; text-align: center; font-weight: 700; color: var(--coxia); }
+/* Rosto de cada pessoa: um dos doze micos. */
+.avatar { display: inline-block; flex: none; width: 2.4em; height: 2.4em; border-radius: 50%; object-fit: cover; background: var(--vinho); box-shadow: 0 0 0 .1em var(--luz); }
+/* Letreiro: o "o" de Mico é a cabeça dele. Tudo em em, serve para qualquer tamanho. */
+.logo { font-family: Gloock, Georgia, serif; font-weight: 400; line-height: .92; white-space: nowrap; color: var(--luz);
+  text-shadow: 0 .012em 0 #f0ab5c, 0 .024em 0 #d98a44, 0 .036em 0 #b8652f, 0 .048em 0 #8f4526, 0 .06em 0 #6b2a1c, 0 .1em .18em rgba(26,7,17,.8); }
+.logo span { display: block; }
+.logo .big { font-size: 1.75em; line-height: .86; }
+.logo img { height: .74em; width: auto; vertical-align: -.13em; margin-left: .015em; }
+.logo.line span { display: inline; font-size: 1em; }
 .stars svg { width: 1em; height: 1em; fill: rgba(255,244,232,.2); }
 .stars svg.on { fill: var(--luz); }

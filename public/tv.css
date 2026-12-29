@@ -4,46 +4,61 @@ body { font-size: 3vh; line-height: 1.4; }
 a { color: var(--luz); }
 .lead { font-size: 4vh; }
 .soft { color: var(--po); }
-.screen { position: absolute; z-index: 4; top: 0; left: 0; width: 100%; height: 100%; padding: 7vh 6vw; }
-.center { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.screen { position: absolute; z-index: 4; top: 0; left: 0; width: 100%; height: 100%; }
+.center { padding: 7vh 6vw; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .title { font-size: 21vh; max-width: 100%; white-space: nowrap; text-shadow: 0 1vh 5vh rgba(26,7,17,.7); }
 .btn { background: var(--luz); color: var(--coxia); font-weight: 700; font-size: 3.6vh; padding: 2.2vh 5vh; margin: 6vh 0 3vh; border-radius: 10vh; box-shadow: 0 0 9vh rgba(255,207,138,.45); }
 button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
 
 .onPhone { display: none; }
 
-/* Cortina */
+/* Entrada: fachada, letreiro de lâmpadas e o mico na porta. */
+#start .set { background-image: url('/art/cena-inicio.jpg'); }
+#start .mico { left: 56vw; height: 76vh; bottom: 7vh; animation: breathe 3.4s ease-in-out infinite; }
+#start .copy { left: 5vw; width: 46vw; top: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.sign { position: relative; padding: 5vh 5vw 5.5vh; margin-bottom: 4vh; border-radius: 3vh; background: #2a0a18; border: 1.6vh solid #7a1431; box-shadow: 0 0 0 .4vh #d98a44, 0 2vh 9vh rgba(255,150,70,.35); }
+.sign .logo { font-size: 12.5vh; }
+.sign .bulbs { position: absolute; top: -.8vh; left: -.8vh; right: -.8vh; bottom: -.8vh; }
+#start .bulbs i::after { opacity: 1; animation: marquee 1.8s infinite alternate ease-in-out; }
+#start .bulbs .odd::after { animation-delay: -1.8s; }
+#start .btn { margin: 3.5vh 0 2.5vh; }
+
+/* Cortina: a metade direita é o espelho da esquerda, e as dobras se encontram no meio. */
 #curtain { position: absolute; z-index: 2; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
-.half { position: absolute; top: 0; width: 50.2%; height: 100%; transition: transform 1.8s cubic-bezier(.65,0,.2,1); }
+.half { position: absolute; top: 0; width: 50.1%; height: 100%; overflow: hidden; transition: transform 1.8s cubic-bezier(.65,0,.2,1); }
+.half::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: url('/art/cortina.jpg') 100% 50% / cover; transform-origin: 100% 0; animation: ripple 5s ease-in-out infinite alternate; }
 .left { left: 0; transform-origin: 0 0; }
 .right { right: 0; transform-origin: 100% 0; }
+.right::before { left: -100%; animation-name: rippleBack; }
 .open .half { transform: scaleX(0); }
 
-/* Refletor: a luz segue o que importa em cada cena. */
+/* Refletor sobre a cortina fechada. */
 #light { position: absolute; z-index: 3; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity .9s;
-  background: radial-gradient(ellipse 62% 74% at 50% 46%, rgba(255,207,138,.26) 0, rgba(255,150,130,.1) 45%, rgba(26,7,17,.72) 100%); }
-#light.lobby { background: linear-gradient(90deg, rgba(26,7,17,.35) 0, rgba(26,7,17,.82) 100%); }
+  background: radial-gradient(ellipse 62% 74% at 50% 46%, rgba(255,150,80,.22) 0, rgba(255,130,90,.08) 45%, rgba(26,7,17,.72) 100%); }
 #light.off { opacity: 0; }
 
-/* Sala de espera */
-.lobby { display: flex; align-items: center; }
-.invite { flex: 1; min-width: 0; }
-.solo { justify-content: center; text-align: center; }
-.solo .invite { flex: none; }
-.solo .ticket { text-align: left; }
-.solo #members { justify-content: center; }
-.solo .invite h1 { font-size: 15vh; }
-.invite h1 { font-size: 11vh; margin-bottom: 5vh; text-shadow: 0 1vh 4vh rgba(26,7,17,.7); }
+#opening .title { font-size: 13vh; }
+
+/* Sala de espera: o bastidor, com os convidados chegando. */
+.lobby { display: flex; align-items: center; padding: 7vh 6vw; }
+#lobby .set { background-image: url('/art/cena-espera.jpg'); }
+#lobby .mico { display: none; }
+#lobby.solo .mico { display: block; left: 63vw; height: 78vh; bottom: 5vh; animation: breathe 3.4s ease-in-out infinite; }
+.invite { position: relative; flex: 1; min-width: 0; }
+.invite h1 { font-size: 8.4vh; margin-bottom: 4vh; text-shadow: 0 .6vh 3vh rgba(26,7,17,.9); }
+.solo .invite h1 { font-size: 13vh; }
 .ticket { display: inline-flex; align-items: center; background: var(--marfim); color: var(--coxia); border-radius: 2.4vh; padding: 2.2vh; box-shadow: 0 3vh 8vh rgba(26,7,17,.55); }
 .ticket img { width: 35vh; height: 35vh; display: block; margin-right: 3.5vh; }
 .ticket p { font-weight: 700; }
 .ticket .or { font-weight: 400; max-width: 42vh; overflow-wrap: anywhere; word-break: break-word; margin: 1vh 0; }
 #code { font-size: 11vh; line-height: 1; letter-spacing: .06em; color: var(--veludo); padding-right: 2vh; }
-#members { display: flex; align-items: center; margin-top: 4vh; height: 7vh; }
-#members .avatar { margin-right: 1vh; }
-#members .avatar.new { animation: pop .5s; }
-#members span:last-child { margin-left: 1vh; }
-.rank { width: 40vw; padding-left: 5vw; }
+#members { display: flex; align-items: flex-end; margin-top: 4vh; height: 14.5vh; }
+.guest { width: 8vw; margin-right: .6vw; text-align: center; line-height: 1.2; }
+.guest .avatar { width: 10vh; height: 10vh; }
+.guest b { display: block; margin-top: .8vh; font-size: 2.6vh; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 .2vh 1vh rgba(26,7,17,.9); }
+.guest.new { animation: arrive .7s cubic-bezier(.2,.9,.3,1.1); }
+#members span { padding-bottom: 6vh; white-space: nowrap; }
+.rank { position: relative; width: 37vw; margin-left: 3vw; padding: 3vh 2.4vw; border-radius: 3vh; background: rgba(26,7,17,.72); }
 .rank h2 { font-size: 5.5vh; margin-bottom: 2vh; }
 .rank li { display: flex; align-items: center; padding: 1.1vh 0; }
 .rank .pos { width: 2em; font-size: 4vh; color: var(--po); }
@@ -54,14 +69,18 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
 .rank .pts { font-size: 5vh; }
 
 /* Cenas com o mico: cenário no fundo, mico no palco, plateia na frente. */
-.scene { padding: 0; overflow: hidden; }
+.scene { overflow: hidden; animation: fade .5s; }
+#start, #calling, #result { padding: 0; }
 .set, .shade { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: 50% 100%; }
-#calling .set { background-image: url('/art/cena-chamada.jpg'); animation: lightUp .7s .15s both; }
+.set { animation: drift 26s ease-in-out infinite alternate; }
+#calling .set { background-image: url('/art/cena-chamada.jpg'); animation: lightUp .7s .15s both, drift 26s ease-in-out infinite alternate; }
 #result .set { background-image: url('/art/cena-resultado.jpg'); }
 .mico { position: absolute; bottom: 6vh; height: 88vh; width: auto; transform-origin: 50% 100%; }
 #calling .mico { left: 9vw; animation: enter .65s .3s cubic-bezier(.2,.9,.3,1.15) both, breathe 3.4s 1s ease-in-out infinite; }
 .copy { position: absolute; }
 #calling .copy { left: 51vw; right: 4vw; top: 0; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; animation: rise-in .6s .65s both; }
+.now { display: flex; align-items: center; }
+.now .avatar { width: 9vh; height: 9vh; margin-right: 1.4vw; }
 #calling .title { margin: .5vh 0 1vh; }
 .song { display: flex; align-items: center; margin: 3vh 0 4vh; max-width: 100%; font-size: 3.4vh; line-height: 1.3; text-align: left; }
 .song p { max-height: 3.9em; overflow: hidden; }
@@ -74,15 +93,20 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
 #video { position: absolute; top: 0; left: 0; width: 100%; height: 83%; pointer-events: none; }
 #video iframe { width: 100%; height: 100%; border: 0; display: block; }
 .strip { position: absolute; bottom: 0; left: 0; width: 100%; height: 17%; padding: 0 13vw 0 3vw; display: flex; align-items: center; background: linear-gradient(90deg, var(--vinho), var(--coxia)); }
-.strip .avatar { font-size: 3.6vh; }
+.strip > * { position: relative; }
+/* A luz da faixa muda com o combo. */
+#glow { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+#glow i { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .7s; border-top: .5vh solid var(--blush); background: linear-gradient(0deg, rgba(214,52,98,.6) 0, rgba(214,52,98,.12) 100%); }
+#glow i + i { border-color: var(--luz); background: linear-gradient(0deg, rgba(226,122,30,.62) 0, rgba(226,122,30,.14) 100%); }
+#glow i + i + i { border-color: #fffaf0; background: linear-gradient(180deg, rgba(255,250,240,.85) 0, rgba(255,190,110,.5) 9%, rgba(236,110,40,.34) 34%, rgba(190,40,60,.5) 100%); }
+.heat1 #glow i:nth-child(1), .heat2 #glow i:nth-child(2), .heat3 #glow i:nth-child(3) { opacity: 1; }
+.strip .avatar { width: 9.4vh; height: 9.4vh; }
 .singer { width: 25vw; padding: 0 2vw 0 1.4vw; }
 .singer p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #stageName { font-size: 5vh; }
-#stageTitle { font-size: 2.3vh; color: var(--po); }
-#trail { flex: 1; height: 9vh; display: flex; align-items: center; overflow: hidden; }
-#trail i { flex: 1; margin-right: .3vw; border-radius: 1vh; height: 100%; background: var(--blush); opacity: .35; transform: scaleY(.06); transition: transform .3s; }
-#trail i.good { background: var(--luz); opacity: 1; }
-.room { flex: none; margin: 0 2vw; font-size: 2.1vh; line-height: 1.25; color: var(--po); }
+#stageTitle { font-size: 2.3vh; }
+#trail { flex: 1; min-width: 0; height: 10vh; }
+.room { flex: none; margin: 0 2vw; font-size: 2.1vh; line-height: 1.25; }
 .room b { font-size: 3.6vh; color: var(--marfim); letter-spacing: .06em; }
 .verdict { flex: none; width: 15vw; padding-left: 1.5vw; text-align: center; line-height: 1.2; }
 #rating { font-size: 4.4vh; min-height: 1.1em; white-space: nowrap; color: var(--marfim); }
@@ -116,8 +140,9 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
 #resultPlace { font-size: 3.2vh; min-height: 1.4em; }
 #seal { position: absolute; right: 5.5vw; top: 25vh; width: 21vh; height: 21vh; padding-top: 5.6vh; border-radius: 50%; border: .6vh double var(--veludo); background: var(--luz); color: var(--veludo); font-size: 4vh; text-align: center; box-shadow: 0 1.5vh 5vh rgba(26,7,17,.6); opacity: 0; transform: rotate(12deg) scale(1.8); transition: transform .45s cubic-bezier(.3,1.5,.5,1), opacity .25s; }
 #seal.shown { opacity: 1; transform: rotate(12deg) scale(1); }
-#bulbs i { position: absolute; width: 1.9vh; height: 1.9vh; margin: -.95vh; border-radius: 50%; background: #6b2a2a; }
-#bulbs i::after { content: ''; position: absolute; top: -1.6vh; left: -1.6vh; width: 5.1vh; height: 5.1vh; border-radius: 50%; background: radial-gradient(circle, #fff4e8 0, #ffcf8a 20%, rgba(255,150,70,.45) 38%, rgba(255,140,60,0) 70%); opacity: 0; transition: opacity .5s; }
+.bulbs i { position: absolute; width: 1.9vh; height: 1.9vh; margin: -.95vh; border-radius: 50%; background: #6b2a2a; }
+.bulbs i::after { content: ''; position: absolute; top: -1.6vh; left: -1.6vh; width: 5.1vh; height: 5.1vh; border-radius: 50%; background: radial-gradient(circle, #fff4e8 0, #ffcf8a 20%, rgba(255,150,70,.45) 38%, rgba(255,140,60,0) 70%); opacity: 0; transition: opacity .5s; }
+#bulbs { position: absolute; top: 2.6vh; left: 1.6vw; right: 1.6vw; bottom: 14vh; }
 #result.mid #bulbs .odd::after { opacity: .7; }
 #result.high #bulbs i::after { opacity: .8; }
 #result.star #bulbs i::after { opacity: 1; animation: marquee 1.6s infinite alternate ease-in-out; }
@@ -140,6 +165,11 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
 #skip.armed { background: var(--blush); border-color: var(--blush); color: var(--coxia); border-radius: 2vh; }
 #notice { position: absolute; z-index: 7; left: 50%; top: 3vh; transform: translateX(-50%); width: max-content; max-width: 86vw; padding: 1.4vh 3vh; border-radius: 6vh; background: var(--marfim); color: var(--coxia); font-weight: 700; box-shadow: 0 1vh 5vh rgba(26,7,17,.6); }
 
+@keyframes fade { 0% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes drift { 0% { transform: scale(1.03) translateX(-.7%); } 100% { transform: scale(1.03) translateX(.7%); } }
+@keyframes ripple { 0% { transform: scaleX(1); } 100% { transform: scaleX(1.035); } }
+@keyframes rippleBack { 0% { transform: scaleX(-1); } 100% { transform: scaleX(-1.035); } }
+@keyframes arrive { 0% { transform: translateX(40vw); opacity: 0; } 100% { transform: none; opacity: 1; } }
 @keyframes lightUp { 0% { opacity: 0; } 30% { opacity: .5; } 45% { opacity: .25; } 100% { opacity: 1; } }
 @keyframes enter { 0% { transform: translateX(-60vw) rotate(-5deg); } 100% { transform: none; } }
 @keyframes breathe { 0%, 100% { transform: none; } 50% { transform: scale(1.006,1.014); } }
@@ -150,21 +180,35 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
 @keyframes pop { 0% { transform: scale(0); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
 @keyframes rise { 0% { transform: translateY(100%) scale(.5); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-75vh) scale(1.1); opacity: 0; } }
 @keyframes hop { 0% { transform: translateY(100%); opacity: 0; } 30% { transform: translateY(-5vh); opacity: 1; } 75% { transform: translateY(-5vh); opacity: 1; } 100% { transform: translateY(-9vh); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .half, #light, .stars svg, #trail i { transition: none; } #members .avatar.new, #rating.pop, .set, .mico, .copy, .crowd, #bulbs i::after, #calling .set, #calling .mico, #calling .copy, #result .mico, #result.cheer .crowd, #result.star #bulbs i::after { animation: none; } .crowd, .shade, #seal { transition: none; } #confetti { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation-duration: .01s !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; }
+  #reactions span { animation-duration: 3s !important; }
+  #confetti { display: none; }
+}
 
 /* Em pé (celular ou tablet): as medidas passam a seguir a largura. */
 @media (max-aspect-ratio: 1/1) {
   body { font-size: 4.2vw; }
   .onTv { display: none; }
   .onPhone { display: block; }
-  .screen { padding: 8vh 6vw; }
+  .lobby { padding: 6vh 6vw; }
   .lead { font-size: 4.8vw; }
   .title { font-size: 17vw; }
-  .btn { font-size: 5vw; padding: 3.6vw 9vw; border-radius: 12vw; text-decoration: none; margin: 9vw 0 0; }
-  #startBtn { background: none; color: var(--marfim); border: .4vw solid var(--po); box-shadow: none; margin: 4vw 0; }
-  #light { background: radial-gradient(ellipse 95% 55% at 50% 44%, rgba(255,207,138,.26) 0, rgba(255,150,130,.1) 45%, rgba(26,7,17,.72) 100%); }
+  #opening .title { font-size: 9.4vw; }
+  #start .set { background-image: linear-gradient(180deg, rgba(26,7,17,.55) 0, rgba(26,7,17,.62) 58%, rgba(26,7,17,0) 80%), url('/art/cena-inicio.jpg'); background-position: 82% 100%; }
+  #start .copy { left: 6vw; right: 6vw; width: auto; top: 5vh; height: auto; }
+  #start .mico { left: 50%; height: 36vh; bottom: 3vh; margin-left: -14vh; }
+  .sign { padding: 6vw 8vw 7vw; margin-bottom: 5vw; border-width: 3vw; border-radius: 5vw; }
+  .sign .logo { font-size: 15vw; }
+  .sign .bulbs { top: -1.5vw; left: -1.5vw; right: -1.5vw; bottom: -1.5vw; }
+  .btn { font-size: 5vw; padding: 3.6vw 9vw; border-radius: 12vw; text-decoration: none; }
+  #start .btn { margin: 5vw 0 0; }
+  #start #startBtn { background: none; color: var(--marfim); border: .4vw solid var(--po); box-shadow: none; margin: 3.5vw 0; }
+  #light { background: radial-gradient(ellipse 95% 55% at 50% 44%, rgba(255,150,80,.22) 0, rgba(255,130,90,.08) 45%, rgba(26,7,17,.72) 100%); }
 
-  .lobby, .lobby.solo { flex-direction: column; justify-content: center; align-items: center; text-align: center; overflow-y: auto; }
+  .lobby, .lobby.solo { flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+  .lobby.solo { justify-content: flex-start; }
+  #lobby.solo .mico { left: 50%; height: 33vh; bottom: 2vh; margin-left: -13vh; }
   .invite { flex: none; width: 100%; }
   .invite h1, .solo .invite h1 { font-size: 12vw; margin-bottom: 5vw; }
   .ticket { padding: 3.5vw; border-radius: 4vw; text-align: left; max-width: 100%; }
@@ -172,8 +216,12 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
   .ticket p { font-size: 3.7vw; line-height: 1.3; }
   .ticket .or { max-width: 38vw; margin: 1.5vw 0; }
   .ticket #code { font-size: 11vw; line-height: 1; padding: 0; }
-  #members { justify-content: center; margin-top: 4vw; height: 12vw; }
-  .rank { width: 100%; padding: 0; margin-top: 5vw; text-align: left; }
+  #members { justify-content: center; margin-top: 4vw; height: 20vw; }
+  .guest { width: 19vw; margin: 0 .5vw; }
+  .guest .avatar { width: 13vw; height: 13vw; }
+  .guest b { font-size: 3.4vw; margin-top: 1vw; }
+  #members span { padding-bottom: 8vw; }
+  .rank { width: 100%; padding: 3.5vw 5vw; margin: 5vw 0 0; border-radius: 4vw; text-align: left; }
   .rank h2 { font-size: 7vw; margin-bottom: 1vw; }
   .rank li { padding: 1.6vw 0; }
   .rank li:nth-child(n+5) { display: none; }
@@ -187,6 +235,8 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
   #calling .mico { left: 50%; height: 44vh; bottom: 7vh; margin-left: -15vh; }
   #calling .copy { left: 6vw; right: 6vw; top: 15vw; height: auto; display: block; text-align: center; }
   #calling .title { width: max-content; margin: 0 auto; }
+  .now { justify-content: center; }
+  .now .avatar { width: 11vw; height: 11vw; margin-right: 3vw; }
   .song { justify-content: center; margin: 3vw 0; font-size: 4.4vw; }
   .song p { max-height: 3.9em; }
   .song img { width: 28vw; height: 15.7vw; border-radius: 2vw; margin-right: 3vw; }
@@ -196,12 +246,11 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
   /* Vídeo em 16:9 no alto; o painel de quem canta ocupa o resto. */
   #video { height: 56.25vw; }
   .strip { top: 56.25vw; height: auto; padding: 5vw 6vw 24vw; flex-wrap: wrap; align-content: space-evenly; background: linear-gradient(180deg, var(--vinho), var(--coxia)); }
-  .strip .avatar { font-size: 6vw; }
+  .strip .avatar { width: 15vw; height: 15vw; }
   .singer { width: 70vw; padding: 0 0 0 4vw; }
   #stageName { font-size: 8vw; }
   #stageTitle { font-size: 4vw; }
   #trail { flex: none; width: 100%; height: 17vw; order: 2; }
-  #trail i { margin-right: .8vw; }
   #stageScore { order: 1; width: 100%; text-align: center; font-size: 32vw; }
   .verdict { order: 1; width: 100%; padding: 0; }
   #rating { font-size: 8vw; }
@@ -232,8 +281,18 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
 
 /* Em pé, mas mais larga (perto de 9:12): sobra menos altura. */
 @media (min-aspect-ratio: 13/20) and (max-aspect-ratio: 1/1) {
-  .screen { padding: 3vh 6vw; }
-  .invite h1, .solo .invite h1 { font-size: 8vw; margin-bottom: 3vw; }
+  .lobby { padding: 12vw 6vw 3vh; }
+  #start .copy { top: 3vh; }
+  .sign { padding: 3vw 7vw 4vw; margin-bottom: 3vw; border-width: 2.4vw; }
+  .sign .logo { font-size: 12vw; }
+  #start .lead { font-size: 4vw; }
+  #start .btn { font-size: 4vw; padding: 2.4vw 8vw; margin-top: 3vw; }
+  #start .soft { display: none; }
+  #start .mico { height: 34vh; }
+  #lobby.solo .mico { height: 24vh; margin-left: -9.5vh; }
+  #members { height: 16vw; margin-top: 2vw; }
+  .guest .avatar { width: 10vw; height: 10vw; }
+  .invite h1, .solo .invite h1 { font-size: 7vw; margin-bottom: 3vw; white-space: nowrap; }
   .ticket img { width: 30vw; height: 30vw; }
   .rank { margin-top: 2vw; }
   .rank li:nth-child(n+3) { display: none; }
@@ -251,4 +310,4 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
 }
 
 /* Modo leve: TV que não chega a 30 quadros por segundo. */
-.lite .mico, .lite .crowd, .lite #bulbs i::after { animation: none !important; }
+.lite .mico, .lite .crowd, .lite .set, .lite .half::before, .lite .bulbs i::after { animation: none !important; }

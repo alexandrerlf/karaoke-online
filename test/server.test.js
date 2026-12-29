@@ -81,9 +81,9 @@ test('sala inexistente, páginas, QR e tentativa de sair da pasta pública', asy
 test('reações válidas chegam à TV; texto livre e excesso não', async () => {
   const tv = await connect({ t: 'tv' });
   const { code } = await tv.next(type('room'));
-  const phone = await connect({ t: 'join', code, name: 'Bia' });
+  const phone = await connect({ t: 'join', code, name: 'Bia', avatar: 5 });
   assert.equal((await phone.next(type('joined'))).search, false);
-  assert.deepEqual((await tv.next((m) => m.t === 'state' && m.state.members.length)).state.members, ['Bia']);
+  assert.deepEqual((await tv.next((m) => m.t === 'state' && m.state.members.length)).state.members, [{ name: 'Bia', avatar: 5 }]);
   const got = [];
   tv.ws.on('message', (d) => { const m = JSON.parse(d); if (m.t === 'react') got.push(m.emoji); });
   for (const emoji of ['<b>oi</b>', '🔥', '👏']) phone.send({ t: 'react', emoji });

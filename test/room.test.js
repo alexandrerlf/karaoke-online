@@ -162,3 +162,20 @@ test('o combo sobrevive à reconexão, aparece no resultado e recomeça na próx
   room.ready(bia.id);
   assert.deepEqual([room.publicState(now).combo, room.publicState(now).bestCombo], [0, 0]);
 });
+
+test('avatar escolhido acompanha a pessoa na sala, na fila e no ranking', () => {
+  const room = new Room('ABCD');
+  const ana = room.join('Ana', undefined, 7);
+  room.join('Bia', undefined, 99);
+  room.join('Caio', undefined, '3');
+  assert.deepEqual(room.publicState(0).members, [{ name: 'Ana', avatar: 7 }, { name: 'Bia', avatar: 1 }, { name: 'Caio', avatar: 2 }]);
+  room.add(ana.id, VID, 'Evidências', 0);
+  assert.equal(room.current.avatar, 7);
+  room.ready(ana.id);
+  room.tvStarted(room.current.id, 1000);
+  play(room, ana, 1000, 5);
+  room.tvEnded(room.current.id, 7000);
+  assert.equal(room.ranking[0].avatar, 7);
+  assert.equal(room.join('Ana', ana.token).avatar, 7, 'quem volta mantém');
+  assert.equal(room.join('Ana', ana.token, 4).avatar, 4, 'e pode trocar');
+});

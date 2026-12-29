@@ -14,7 +14,7 @@ let pendingAdd = null;
 let canSearch = false;
 let seenResult = null; // resultado que a pessoa já fechou
 
-const COLORS = ['#ffcf8a', '#ff7d8c', '#9fd8c8', '#c9b6ff', '#ffb199', '#a9d3ff'];
+const FACES = ['laranja', 'rosa', 'azul', 'amarelo', 'verde-água', 'roxo', 'branco', 'vermelho', 'verde', 'cinza', 'laranja de paletó azul', 'marrom'];
 const STAR = 'M12 2l3 6.6 7 .8-5.2 4.9 1.4 7.1L12 17.9 5.8 21.4l1.4-7.1L2 9.4l7-.8z';
 const IDEAS = ['Evidências', 'Garçom', 'Boate Azul', 'Anna Júlia', 'Como nossos pais', 'Tempo perdido', 'I Will Survive', 'Bohemian Rhapsody'];
 
@@ -50,11 +50,18 @@ function el(tag, cls, text = '') {
   node.textContent = text;
   return node;
 }
-function avatar(name) {
-  const node = el('span', 'avatar', name.charAt(0).toUpperCase());
-  const sum = [...Array(name.length).keys()].reduce((n, i) => n + name.charCodeAt(i), 0);
-  node.style.background = COLORS[sum % COLORS.length];
-  return node;
+function avatar(id) {
+  const img = el('img', 'avatar');
+  img.alt = '';
+  img.src = `/art/rosto-${id}.jpg`;
+  return img;
+}
+/** Poses do mico: WebP e, em navegador antigo, PNG. */
+function pose(img, name) {
+  if (img.dataset.id === name) return;
+  img.dataset.id = name;
+  img.onerror = () => { img.onerror = null; img.src = `/art/mico-${name}.png`; };
+  img.src = `/art/mico-${name}.webp`;
 }
 function art(img, videoId) {
   if (img.dataset.id === videoId) return img;
@@ -70,7 +77,7 @@ function connect() {
   clearTimeout(retry);
   const socket = new WebSocket(`${location.protocol.replace('http', 'ws')}//${location.host}/ws`);
   ws = socket;
-  socket.onopen = () => send({ t: 'join', code, name: $('name').value, token: store.get(`karaoke-${code}`) ?? undefined });
+  socket.onopen = () => send({ t: 'join', code, name: $('name').value, avatar: chosenFace(), token: store.get(`karaoke-${code}`) ?? undefined });
   socket.onmessage = (e) => onMessage(JSON.parse(e.data));
   socket.onclose = () => {
     if (ws !== socket || !wanted) return;
@@ -98,6 +105,7 @@ function onMessage(msg) {
     canSearch = msg.search;
     store.set(`karaoke-${code}`, msg.token);
     store.set('karaoke-name', msg.name);
+    store.set('karaoke-face', msg.avatar);
     if (location.pathname !== `/s/${code}`) history.replaceState(null, '', `/s/${code}`);
     notice('');
   } else if (msg.t === 'state') {
@@ -171,6 +179,7 @@ function render() {
   }
   if (screen === 'result') {
     $('final').textContent = state.score;
+    pose($('finalMico'), state.score >= 75 ? 'comemora' : state.score >= 40 ? 'anuncia' : 'consola');
     $('bestCombo').textContent = `Maior combo: ${state.bestCombo}`;
     $('bestCombo').hidden = state.bestCombo < 2;
     $('parts').hidden = !state.parts;
@@ -209,13 +218,16 @@ function renderHome(cur) {
     : 'O palco está livre';
   $('nowTitle').textContent = cur?.title ?? 'Escolha uma música e comece a noite';
   $('cheer').hidden = !cur;
+  pose($('fan'), cur ? 'torce' : 'convida');
+  renderTonight();
 
   $('badge').hidden = !state.queue.length;
   $('badge').textContent = state.queue.length;
   $('queue').replaceChildren(...state.queue.map((item) => {
     const own = item.singerId === me.id;
     return row({
-      ...item,
+      title: item.title,
+      lead: [avatar(item.avatar)],
       detail: own ? 'Você' : item.singer,
       tail: own ? [rowButton('Tirar', item.title, 'soft', () => send({ t: 'remove', itemId: item.id }))] : [],
     });
@@ -224,11 +236,34 @@ function renderHome(cur) {
   $('ranking').replaceChildren(...state.ranking.map((r, i) => row({
     title: r.singer,
     detail: r.title,
-    lead: [el('span', 'pos display', String(i + 1)), avatar(r.singer)],
+    lead: [el('span', 'pos display', String(i + 1)), avatar(r.avatar)],
     tail: [el('span', 'pts display', String(r.score))],
   })));
   if (!state.ranking.length) $('ranking').append(el('li', 'empty', 'As notas aparecem aqui depois da primeira música.'));
 }
+
+/** A noite num relance: a vez da pessoa, o destaque, quem vem depois e quem está na sala. */
+function renderTonight() {
+  const place = state.queue.findIndex((i) => i.singerId === me.id);
+  $('myTurn').hidden = place < 0;
+  if (place >= 0) {
+    $('myPlace').textContent = place === 0 ? 'Você é a próxima pessoa' : place === 1 ? 'Falta 1 música para a sua vez' : `Faltam ${place} músicas para a sua vez`;
+    $('mySong').textContent = state.queue[place].title;
+  }
+  const best = state.ranking[0];
+  $('starBox').hidden = !best;
+  $('star').replaceChildren(...(best ? [row({ title: best.singer, detail: best.title, lead: [avatar(best.avatar)], tail: [el('span', 'pts display', String(best.score))] })] : []));
+  const next = state.queue.slice(0, 3);
+  $('nextBox').hidden = !next.length;
+  $('next').replaceChildren(...next.map((i) => row({ title: i.singerId === me.id ? 'Você' : i.singer, detail: i.title, lead: [avatar(i.avatar)] })));
+  $('people').replaceChildren(...state.members.slice(-12).reverse().map((m) => {
+    const li = el('li', '');
+    li.append(avatar(m.avatar), el('span', '', m.name));
+    return li;
+  }));
+}
+/** Resultados e ajuda da busca tomam o lugar do resumo da noite. */
+function showTonight(on) { $('tonight').hidden = !on; }
 
 for (const button of document.querySelectorAll('nav button')) {
   button.onclick = () => {
@@ -245,6 +280,9 @@ for (const button of document.querySelectorAll('#cheer button')) {
   button.onclick = () => {
     send({ t: 'react', emoji: button.textContent });
     navigator.vibrate?.(15);
+    $('fan').classList.remove('hop');
+    void $('fan').offsetWidth; // recomeça o pulo
+    $('fan').classList.add('hop');
   };
 }
 
@@ -264,6 +302,7 @@ $('searchForm').onsubmit = async (e) => {
   $('q').blur();
   $('results').replaceChildren();
   $('helper').hidden = true;
+  showTonight(false);
   if (!canSearch && !/youtu\.?be/i.test(q)) {
     showHelper(q);
     return;
@@ -295,6 +334,14 @@ function showHelper(q) {
   $('openYt').href = `https://www.youtube.com/results?${new URLSearchParams({ search_query: /karaok/i.test(q) ? q : `${q} karaokê` })}`;
   $('helper').hidden = false;
 }
+$('q').oninput = () => {
+  if ($('q').value) return;
+  searchId++;
+  $('results').replaceChildren();
+  $('searchStatus').textContent = '';
+  $('helper').hidden = true;
+  showTonight(true);
+};
 $('paste').onclick = async () => {
   let text = '';
   try {
@@ -366,6 +413,8 @@ function listen() {
   const { level, voiced } = mic.meter.push(mic.buf, mic.context.sampleRate);
   $('level').style.transform = `scale(${0.6 + Math.min(0.4, level * 2)})`;
   $('level').classList.toggle('voice', voiced);
+  $('halo').style.transform = `scale(${voiced ? 0.8 + Math.min(0.55, level * 3) : 0.7})`;
+  $('halo').style.opacity = voiced ? 1 : 0;
   mic.frames = (mic.frames ?? 0) + 1;
   mic.quiet = voiced ? 0 : (mic.quiet ?? 0) + 1;
   // Meio segundo por lote, ou já quando o silêncio encerra a frase.
@@ -400,6 +449,8 @@ document.addEventListener('visibilitychange', () => {
 /* Botões */
 $('again').onclick = () => {
   seenResult = state?.current?.id ?? null;
+  $('q').value = '';
+  $('q').oninput();
   document.querySelector('nav button').click();
   render();
 };
@@ -440,6 +491,21 @@ $('joinForm').onsubmit = (e) => {
   notice('');
   connect();
 };
+
+/* Doze micos para escolher; o nome continua valendo em todas as telas. */
+$('faces').append(...FACES.map((name, i) => {
+  const label = el('label', '');
+  const input = el('input', '');
+  input.type = 'radio';
+  input.name = 'face';
+  input.value = i;
+  input.setAttribute('aria-label', `Mico ${name}`);
+  label.append(input, avatar(i));
+  return label;
+}));
+const chosenFace = () => Number(document.querySelector('#faces input:checked').value);
+const savedFace = document.querySelector(`#faces input[value="${Number.parseInt(store.get('karaoke-face'), 10)}"]`);
+(savedFace ?? document.querySelectorAll('#faces input')[Math.floor(Math.random() * FACES.length)]).checked = true;
 
 $('name').value = store.get('karaoke-name') ?? '';
 $('codeField').hidden = Boolean(code);

@@ -3,7 +3,7 @@
   'use strict';
   function $(id) { return document.getElementById(id); }
   var SCREENS = ['start', 'lobby', 'calling', 'opening', 'result'];
-  var COLORS = ['#ffcf8a', '#ff7d8c', '#9fd8c8', '#c9b6ff', '#ffb199', '#a9d3ff'];
+  var COLORS = ['#ffcf8a', '#ff7d8c'];
   var STAR = 'M12 2l3 6.6 7 .8-5.2 4.9 1.4 7.1L12 17.9 5.8 21.4l1.4-7.1L2 9.4l7-.8z';
   var CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var ws = null, state = null, room = load(), awake = false;
@@ -27,12 +27,16 @@
     return node;
   }
 
-  function avatar(name) {
-    var sum = 0;
-    for (var i = 0; i < name.length; i++) sum += name.charCodeAt(i);
-    var node = el('span', 'avatar', name.charAt(0).toUpperCase());
-    node.style.background = COLORS[sum % COLORS.length];
-    return node;
+  function face(img, id) {
+    var src = '/art/rosto-' + id + '.jpg';
+    if (img.getAttribute('src') !== src) img.src = src;
+    return img;
+  }
+  function avatar(id) {
+    var img = new Image();
+    img.className = 'avatar';
+    img.alt = '';
+    return face(img, id);
   }
   /* Nomes compridos encolhem até caber em uma linha. */
   function fit(node, text) {
@@ -103,7 +107,7 @@
     if (phase === 'playing' && state.started) openCurtain();
     if (phase !== 'playing') closeCurtain();
     show(phase === 'playing' ? (curtainOpen ? '' : 'opening') : { idle: 'lobby', calling: 'calling', result: 'result' }[phase]);
-    $('light').className = phase === 'idle' && state.ranking.length ? 'lobby' : curtainOpen || phase === 'calling' || phase === 'result' ? 'off' : '';
+    $('light').className = phase === 'playing' && !curtainOpen ? '' : 'off';
     $('reactions').className = phase === 'playing' ? 'playing' : '';
     var canSkip = phase === 'calling' || phase === 'playing';
     $('skip').hidden = !canSkip;
@@ -118,6 +122,7 @@
     if (phase !== 'calling' && phase !== 'result' || confetti.length && confetti[0].dust && phase !== 'calling') confetti = [];
     if (phase === 'calling') {
       fit($('callName'), cur.singer);
+      face($('callFace'), cur.avatar);
       art($('callArt'), cur.videoId);
       $('callTitle').textContent = cur.title;
       var next = state.queue.slice(0, 3).map(function (i) { return i.singer; }).join(', ');
@@ -127,15 +132,12 @@
     if (phase === 'playing') {
       if ($('stage').getAttribute('data-id') !== cur.id) {
         $('stage').setAttribute('data-id', cur.id);
-        var face = avatar(cur.singer);
-        $('stageAvatar').textContent = face.textContent;
-        $('stageAvatar').style.background = face.style.background;
+        face($('stageAvatar'), cur.avatar);
         $('stageName').textContent = cur.singer;
         $('stageTitle').textContent = cur.title;
         verdict(null, 0);
         $('rating').textContent = '';
-        $('trail').textContent = '';
-        for (var i = 0; i < 28; i++) $('trail').appendChild(document.createElement('i'));
+        voice = [];
       }
       showLive(state.score);
       verdict(null, state.combo);
@@ -171,26 +173,27 @@
   }
 
   function renderMembers() {
-    var names = state.members, box = $('members');
-    var fresh = seenMembers === null ? 0 : names.length - seenMembers;
-    seenMembers = names.length;
+    var people = state.members, box = $('members');
+    var fresh = seenMembers === null ? 0 : people.length - seenMembers;
+    seenMembers = people.length;
     if (fresh > 0) sound.play('join');
     if (state.phase !== 'idle') return;
     box.textContent = '';
-    names.slice(-9).forEach(function (name, i, shown) {
-      var a = avatar(name);
-      if (i >= shown.length - fresh) a.className += ' new';
-      box.appendChild(a);
+    var room = window.innerWidth > window.innerHeight ? 5 : 4;
+    people.slice(-room).forEach(function (person, i, shown) {
+      var guest = el('div', 'guest', '');
+      if (i >= shown.length - fresh) guest.className += ' new';
+      guest.appendChild(avatar(person.avatar));
+      guest.appendChild(el('b', '', person.name));
+      box.appendChild(guest);
     });
-    if (names.length) {
-      box.appendChild(el('span', '', names.length === 1 ? names[0] + ' já está na sala' : names.length + ' pessoas na sala'));
-    }
+    if (people.length > room) box.appendChild(el('span', '', 'e mais ' + (people.length - room)));
   }
 
   function renderLobby() {
     $('lobbyTitle').textContent = state.ranking.length ? 'Quem é a próxima estrela?' : 'O palco é seu';
     $('rankBox').hidden = !state.ranking.length;
-    $('lobby').className = 'screen lobby' + (state.ranking.length ? '' : ' solo');
+    $('lobby').className = 'screen scene lobby' + (state.ranking.length ? '' : ' solo');
     var list = $('ranking');
     list.textContent = '';
     state.ranking.slice(0, 6).forEach(function (r, i) {
@@ -198,7 +201,7 @@
       who.appendChild(el('b', '', r.singer));
       who.appendChild(el('small', '', r.title));
       li.appendChild(el('span', 'pos display', String(i + 1)));
-      li.appendChild(avatar(r.singer));
+      li.appendChild(avatar(r.avatar));
       li.appendChild(who);
       li.appendChild(el('span', 'pts display', String(r.score)));
       list.appendChild(li);
@@ -209,17 +212,81 @@
     state.score = score;
     $('stageScore').textContent = score;
   }
-  /* Rastro da voz: cada barra é meio segundo; dourada quando afinou. */
+  /* Rastro da voz: um facho de luz que engrossa e fica dourado quando a pessoa afina. */
+  var voice = [], voiceAt = 0, glowing = false, BEATS = 20;
   function trail(quality) {
-    var box = $('trail'), bar = box.firstChild;
-    if (!bar) return;
-    bar.className = quality > 0.55 ? 'good' : '';
-    bar.style.transform = 'scaleY(' + Math.max(0.06, quality).toFixed(2) + ')';
-    box.appendChild(bar);
+    voice.push(quality || 0);
+    if (voice.length > BEATS + 2) voice.shift();
+    voiceAt = Date.now();
+    if (lite) { drawTrail(1, 0); return; }
+    if (glowing) return;
+    glowing = true;
+    var slow = pace(), first = Date.now();
+    (function frame() {
+      var on = state && state.phase === 'playing' && curtainOpen;
+      if (!on || lite || slow()) { glowing = false; if (!on) voice = []; drawTrail(1, 0); return; }
+      drawTrail(Math.min(1, (Date.now() - voiceAt) / 500), (Date.now() - first) / 1000);
+      requestAnimationFrame(frame);
+    })();
+  }
+  function drawTrail(step, time) {
+    var canvas = $('trail'), ctx = canvas.getContext('2d'), w = canvas.width, h = canvas.height, gap = (w - 50) / BEATS;
+    ctx.clearRect(0, 0, w, h);
+    if (voice.length < 2) return;
+    var ink = ctx.createLinearGradient(0, 0, w, 0), spine = [], last = voice.length - 1, head = null;
+    for (var i = 0; i <= last; i++) {
+      var x = w - 40 - (last - i + step - 1) * gap, q = voice[i];
+      if (i === last) { q = voice[i - 1] + (q - voice[i - 1]) * step; x = w - 40; }
+      if (x < 0) continue;
+      var y = h / 2 + Math.sin(x * 0.03 + time * 2.4) * 14 * q;
+      spine.push([x, y, q]);
+      ink.addColorStop(Math.min(1, x / w), (q > 0.55 ? 'rgba(255,207,138,' : 'rgba(255,125,140,') + (0.95 * x / w).toFixed(2) + ')');
+      head = { x: x, y: y, q: q };
+    }
+    ctx.fillStyle = ink;
+    beam(0.4, 0.22); // brilho em volta
+    beam(0.24, 0.35);
+    beam(0.08, 1); // fio de luz no meio
+    ctx.globalAlpha = 1;
+    var r = 9 + head.q * 28, halo = ctx.createRadialGradient(head.x, head.y, 0, head.x, head.y, r);
+    halo.addColorStop(0, 'rgba(255,244,232,1)');
+    halo.addColorStop(0.3, head.q > 0.55 ? 'rgba(255,207,138,.9)' : 'rgba(255,125,140,.9)');
+    halo.addColorStop(1, 'rgba(255,150,70,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(head.x - r, head.y - r, r * 2, r * 2);
+    function beam(width, alpha) {
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      curve(spine.map(function (p) { return [p[0], p[1] - 1 - p[2] * h * width]; }), true);
+      curve(spine.map(function (p) { return [p[0], p[1] + 1 + p[2] * h * width]; }).reverse(), false);
+      ctx.closePath();
+      ctx.fill();
+    }
+    function curve(points, start) {
+      if (start) ctx.moveTo(points[0][0], points[0][1]); else ctx.lineTo(points[0][0], points[0][1]);
+      for (var k = 1; k < points.length; k++) {
+        var a = points[k - 1], b = points[k], mid = (a[0] + b[0]) / 2;
+        ctx.bezierCurveTo(mid, a[1], mid, b[1], b[0], b[1]);
+      }
+    }
+  }
+  /* TV lenta: abaixo de 30 quadros por segundo, fica no modo leve até recarregar. */
+  function pace() {
+    var frames = 0, since = Date.now();
+    return function () {
+      frames++;
+      if (Date.now() - since < 1500) return false;
+      if (frames < 45 && !document.hidden) { lite = true; document.body.className = 'lite'; }
+      frames = 0;
+      since = Date.now();
+      return lite;
+    };
   }
   /* Avaliação da frase que acabou e combo atual. */
   function verdict(rating, combo) {
     $('combo').textContent = combo > 1 ? 'Combo ' + combo : '';
+    // A luz da faixa esquenta: vinho, rosa, dourado, branco quente.
+    $('strip').className = 'strip heat' + (combo >= 7 ? 3 : combo >= 4 ? 2 : combo >= 2 ? 1 : 0);
     if (!rating) return;
     var node = $('rating');
     clearTimeout(ratingTimer);
@@ -342,7 +409,7 @@
     if (drawing) return;
     drawing = true;
     var canvas = $('confetti'), ctx = canvas.getContext('2d'), w = canvas.width = 960, h = canvas.height = 540;
-    var frames = 0, since = Date.now();
+    var slow = pace();
     (function frame() {
       ctx.clearRect(0, 0, w, h);
       confetti = confetti.filter(function (c) { return c.y < h + 20; });
@@ -355,13 +422,7 @@
         else if (c.gold) ctx.fillRect(c.x, c.y, c.s, c.s * 5 * Math.abs(Math.cos(c.a)) + 2);
         else ctx.fillRect(c.x + Math.sin(c.a) * 14, c.y, c.s, c.s * Math.abs(Math.cos(c.a)) + 1);
       });
-      // TV lenta: abaixo de 30 quadros por segundo, fica no modo leve até recarregar.
-      frames++;
-      if (Date.now() - since >= 1500) {
-        if (frames < 45) { lite = true; confetti = []; document.body.className = 'lite'; }
-        frames = 0;
-        since = Date.now();
-      }
+      if (slow()) confetti = [];
       if (confetti.length) requestAnimationFrame(frame);
       else { drawing = false; ctx.clearRect(0, 0, w, h); }
     })();
@@ -461,19 +522,34 @@
   };
   var set = document.querySelectorAll('.mico[data-pose]');
   for (var m = 0; m < set.length; m++) pose(set[m], set[m].getAttribute('data-pose'));
-  /* Letreiro em volta do palco: acende por inteiro nas melhores notas. */
-  for (var n = 0; n < 34; n++) {
-    var bulb = document.createElement('i'), side = n < 10 ? 0 : n < 24 ? 1 : 2, k = side === 0 ? n : side === 1 ? n - 10 : n - 24;
-    bulb.style.left = side === 0 ? '1.6%' : side === 2 ? '98.4%' : 8.5 + k * 6.4 + '%';
-    bulb.style.top = side === 1 ? '2.6%' : 5 + k * 8 + '%';
-    if (n % 2) bulb.className = 'odd';
-    $('bulbs').appendChild(bulb);
+  /* Lâmpadas em volta do letreiro da entrada e do palco do resultado. */
+  function lights(box, across, down, bottom) {
+    function bulb(left, top, n) {
+      var node = document.createElement('i');
+      node.style.left = left + '%';
+      node.style.top = top + '%';
+      if (n % 2) node.className = 'odd';
+      box.appendChild(node);
+    }
+    for (var i = 0; i < across; i++) {
+      var x = 100 * (i + 0.5) / across;
+      bulb(x, 0, i);
+      if (bottom) bulb(x, 100, i + 1);
+    }
+    for (var k = 0; k < down; k++) {
+      var y = 100 * (k + 0.75) / (down + 0.5);
+      bulb(0, y, k + 1);
+      bulb(100, y, k);
+    }
   }
-  /* As outras poses e cenas carregam antes de serem usadas, para não piscar. */
+  lights($('signBulbs'), 14, 5, true);
+  lights($('bulbs'), 15, 10, false);
+  /* As próximas cenas carregam antes de serem usadas, para não piscar. */
   function preload() {
     ['comemora', 'consola'].forEach(function (name) { pose(new Image(), name); });
-    new Image().src = '/art/cena-resultado.jpg';
+    ['cena-chamada', 'cena-resultado', 'cortina'].forEach(function (name) { new Image().src = '/art/' + name + '.jpg'; });
   }
+  new Image().src = '/art/cena-espera.jpg';
   function showMute() { $('mute').textContent = sound.muted() ? 'Ligar sons' : 'Silenciar'; }
   $('mute').onclick = function () {
     sound.toggle();
