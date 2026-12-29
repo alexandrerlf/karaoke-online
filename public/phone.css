@@ -61,6 +61,12 @@ button:active, a.primary:active { transform: scale(.97); }
 #ideas button { flex: none; min-height: 2.75rem; padding: .3rem 1.05rem; border-radius: 3rem; background: rgba(255,244,232,.1); font-weight: 400; }
 #searchStatus { margin-top: 1rem; color: var(--po); }
 #searchStatus:empty { display: none; }
+#party { margin-top: 1.25rem; padding: 1rem 1.25rem; border-radius: 1.5rem; background: rgba(147,26,58,.55); }
+#partyName { font-size: 1.375rem; overflow-wrap: anywhere; }
+#party .secondary { margin-top: .8rem; }
+#people li { position: relative; }
+.team0, .team1 { position: absolute; right: 0; top: -.2rem; padding: 0 .45rem; border-radius: 1rem; font-size: .8125rem; font-weight: 700; color: var(--coxia); background: var(--luz); }
+.team1 { background: var(--blush); }
 #tonight { margin-top: 1.5rem; }
 #tonight section { margin-bottom: 1.5rem; }
 #tonight .row { padding: .5rem 0; }

@@ -83,7 +83,8 @@ test('reações válidas chegam à TV; texto livre e excesso não', async () => 
   const { code } = await tv.next(type('room'));
   const phone = await connect({ t: 'join', code, name: 'Bia', avatar: 5 });
   assert.equal((await phone.next(type('joined'))).search, false);
-  assert.deepEqual((await tv.next((m) => m.t === 'state' && m.state.members.length)).state.members, [{ name: 'Bia', avatar: 5 }]);
+  const [bia] = (await tv.next((m) => m.t === 'state' && m.state.members.length)).state.members;
+  assert.deepEqual([bia.name, bia.avatar], ['Bia', 5]);
   const got = [];
   tv.ws.on('message', (d) => { const m = JSON.parse(d); if (m.t === 'react') got.push(m.emoji); });
   for (const emoji of ['<b>oi</b>', '🔥', '👏']) phone.send({ t: 'react', emoji });
@@ -111,4 +112,22 @@ test('a TV recebe a avaliação e o combo no lote que fecha a frase', async () =
   const live = await tv.next(type('live'));
   assert.deepEqual([live.phrase, live.combo], ['perfect', 1]);
   assert.ok(Date.now() - began < 400, 'com os 600 ms de silêncio, chega em até 1 s');
+});
+
+test('só a TV muda o modo, e a troca de time vem do celular', async () => {
+  const tv = await connect({ t: 'tv' });
+  const { code } = await tv.next(type('room'));
+  const phones = [];
+  for (const name of ['Ana', 'Bia', 'Caio']) {
+    const phone = await connect({ t: 'join', code, name });
+    await phone.next(type('joined'));
+    phones.push(phone);
+  }
+  phones[0].send({ t: 'mode', mode: 'duel' });
+  tv.send({ t: 'mode', mode: 'teams' });
+  assert.deepEqual((await tv.next((m) => m.t === 'state' && m.state.mode !== 'free')).state.members.map((m) => m.team), [0, 1, 0]);
+  phones[2].send({ t: 'team' });
+  assert.ok(await tv.next((m) => m.t === 'state' && m.state.members[2].team === 1));
+  phones[0].send({ t: 'team' });
+  assert.match((await phones[0].next(type('error'))).message, /vazio/);
 });

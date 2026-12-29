@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   function $(id) { return document.getElementById(id); }
-  var SCREENS = ['start', 'lobby', 'calling', 'opening', 'result'];
+  var SCREENS = ['start', 'lobby', 'calling', 'opening', 'result', 'final'];
   var COLORS = ['#ffcf8a', '#ff7d8c'];
   var STAR = 'M12 2l3 6.6 7 .8-5.2 4.9 1.4 7.1L12 17.9 5.8 21.4l1.4-7.1L2 9.4l7-.8z';
   var CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -11,6 +11,12 @@
   var callEnds = 0, armed = null, armTimer = null, offline = false, localNotice = '', shownResult = null;
   var RATINGS = { perfect: 'Perfeito!', great: 'Muito bom!', good: 'Bom!', almost: 'Quase!' };
   var sound = window.TvSound, heardItem = null, soundItem = null, ratingTimer = null;
+  var MODES = [
+    { id: 'free', name: 'Livre', text: 'Cada pessoa canta na ordem da fila.', faces: [[0]] },
+    { id: 'duel', name: 'Duelo', text: 'Duas pessoas, uma música cada. A maior nota vence.', faces: [[2], [7]] },
+    { id: 'teams', name: 'Times', text: 'Dó contra Ré, três músicas para cada. A maior média vence.', faces: [[3, 0], [5, 1]] }
+  ];
+  var TEAMS = ['Dó', 'Ré'], shownFinal = null;
   var curtainOpen = false, curtainTimer = null, stageTimer = null, seenMembers = null;
 
   function load() {
@@ -106,23 +112,27 @@
     scene();
     if (phase === 'playing' && state.started) openCurtain();
     if (phase !== 'playing') closeCurtain();
-    show(phase === 'playing' ? (curtainOpen ? '' : 'opening') : { idle: 'lobby', calling: 'calling', result: 'result' }[phase]);
+    show(phase === 'playing' ? (curtainOpen ? '' : 'opening') : { idle: 'lobby', calling: 'calling', result: 'result', final: 'final' }[phase]);
     $('light').className = phase === 'playing' && !curtainOpen ? '' : 'off';
     $('reactions').className = phase === 'playing' ? 'playing' : '';
     var canSkip = phase === 'calling' || phase === 'playing';
     $('skip').hidden = !canSkip;
     $('mute').hidden = !sound.supported || phase === 'playing';
-    if (canSkip && document.activeElement !== $('skip') && ($('mute').hidden || document.activeElement !== $('mute'))) $('skip').focus();
+    $('mode').hidden = phase === 'playing';
+    $('mode').textContent = 'Modo: ' + modeOf(state.mode).name;
+    if (phase === 'playing') closeModes(); // nada cobre o vídeo
+    if (canSkip && controls().indexOf(document.activeElement) < 0) $('skip').focus();
     if (!cur || armed !== cur.id) disarm();
 
     if (phase === 'playing') startVideo(cur); else stopVideo();
     if (phase === 'idle') renderLobby();
     renderMembers();
     if (phase === 'calling' && !confetti.length) dust();
-    if (phase !== 'calling' && phase !== 'result' || confetti.length && confetti[0].dust && phase !== 'calling') confetti = [];
+    if (phase !== 'calling' && phase !== 'result' && phase !== 'final' || confetti.length && confetti[0].dust && phase !== 'calling') confetti = [];
     if (phase === 'calling') {
       fit($('callName'), cur.singer);
       face($('callFace'), cur.avatar);
+      $('callRole').textContent = role() || 'No palco agora';
       art($('callArt'), cur.videoId);
       $('callTitle').textContent = cur.title;
       var next = state.queue.slice(0, 3).map(function (i) { return i.singer; }).join(', ');
@@ -134,7 +144,7 @@
         $('stage').setAttribute('data-id', cur.id);
         face($('stageAvatar'), cur.avatar);
         $('stageName').textContent = cur.singer;
-        $('stageTitle').textContent = cur.title;
+        $('stageTitle').textContent = role() || cur.title;
         verdict(null, 0);
         $('rating').textContent = '';
         voice = [];
@@ -144,6 +154,88 @@
     }
     if (phase === 'result') renderResult();
     else { shownResult = null; $('result').className = 'screen scene'; }
+    if (phase === 'final') renderFinal(); else shownFinal = null;
+  }
+
+  /* Modos de festa */
+  function modeOf(id) { return MODES.filter(function (m) { return m.id === id; })[0]; }
+  function points(n) { return n === null ? '–' : String(n).replace('.', ','); }
+  /* O que está em jogo para quem canta agora; vazio no modo Livre. */
+  function role() {
+    var m = state.match;
+    if (!m || m.turn === null) return '';
+    var rival = m.sides[1 - m.turn];
+    if (m.kind === 'teams') return m.sides[m.turn].name + ', música ' + (m.sides[m.turn].scores.length + 1) + ' de ' + m.goal;
+    return rival.scores.length && rival.scores[0] !== null ? 'Duelo: a nota a bater é ' + rival.scores[0] : 'Duelo contra ' + rival.name;
+  }
+  /* Placar parcial, mostrado com a nota de cada música. */
+  function partial() {
+    var m = state.match;
+    if (!m || m.done) return '';
+    if (m.kind === 'duel') return 'Agora é a vez de ' + m.sides[m.sides[0].scores.length ? 1 : 0].name;
+    return 'Dó ' + points(m.sides[0].average) + ' x ' + points(m.sides[1].average) + ' Ré';
+  }
+  function renderFinal() {
+    var m = state.match, key = JSON.stringify(m), boxes = document.querySelectorAll('.side');
+    if (!m || shownFinal === key) return;
+    shownFinal = key;
+    $('final').className = 'screen scene suspense ' + m.kind;
+    $('finalTitle').textContent = m.kind === 'duel' ? 'Placar do duelo' : 'Placar final';
+    pose($('finalMico'), 'anuncia');
+    m.sides.forEach(function (side, i) {
+      var box = boxes[i], faces = el('div', 'faces', '');
+      box.className = 'side';
+      box.textContent = '';
+      (m.kind === 'duel' ? [side] : state.members.filter(function (p) { return p.team === i; }).slice(-4)).forEach(function (p) { faces.appendChild(avatar(p.avatar)); });
+      box.appendChild(faces);
+      box.appendChild(el('h2', '', side.name));
+      var absent = m.kind === 'duel' && side.scores[0] === null;
+      box.appendChild(el('p', 'points display' + (absent ? ' absent' : ''), absent ? 'W.O.' : points(side.average)));
+      if (m.kind === 'teams') box.appendChild(el('p', 'soft', 'média de ' + side.scores.join(', ')));
+    });
+    sound.play('drums');
+    setTimeout(function () {
+      if (shownFinal !== key) return;
+      var won = m.winner !== null;
+      $('finalTitle').textContent = m.headline;
+      $('final').className = 'screen scene ' + m.kind + (won ? ' star' : ' high');
+      if (won) { boxes[m.winner].className = 'side won'; boxes[1 - m.winner].className = 'side lost'; }
+      pose($('finalMico'), won ? 'comemora' : 'torce');
+      sound.play('applause', won ? 100 : 60);
+      cheer();
+      if (won) celebrate(true);
+    }, 2600);
+  }
+  function openModes() {
+    var list = $('modeList');
+    list.textContent = '';
+    MODES.forEach(function (m) {
+      var button = el('button', 'mode', ''), faces = el('span', 'faces', ''), text = el('span', 'about', '');
+      m.faces.forEach(function (group, i) {
+        if (i) faces.appendChild(el('b', 'display', 'x'));
+        group.forEach(function (id) { faces.appendChild(avatar(id)); });
+      });
+      text.appendChild(el('b', 'display', m.name));
+      text.appendChild(el('span', '', m.text));
+      button.appendChild(faces);
+      button.appendChild(text);
+      button.setAttribute('aria-pressed', String(m.id === state.mode));
+      button.onclick = function () { send({ t: 'mode', mode: m.id }); closeModes(); };
+      list.appendChild(button);
+    });
+    $('modesNote').textContent = (state.match && !state.match.done ? 'Mudar de modo encerra a partida atual. ' : '') + 'A fila continua a mesma.';
+    $('modes').hidden = false;
+    list.querySelector('[aria-pressed=true]').focus();
+  }
+  function closeModes() {
+    if ($('modes').hidden) return;
+    $('modes').hidden = true;
+    if (!$('mode').hidden) $('mode').focus();
+  }
+  /* O que as setas do controle alcançam agora. */
+  function controls() {
+    if (!$('modes').hidden) return Array.prototype.slice.call($('modeList').childNodes);
+    return [$('skip'), $('mode'), $('mute')].filter(function (b) { return !b.hidden; });
   }
 
   /* O som de cada mudança de cena. Na reconexão a cena é a mesma, então nada se repete. */
@@ -185,13 +277,16 @@
       if (i >= shown.length - fresh) guest.className += ' new';
       guest.appendChild(avatar(person.avatar));
       guest.appendChild(el('b', '', person.name));
+      if (state.mode === 'teams') guest.appendChild(el('small', 'team' + person.team, TEAMS[person.team]));
       box.appendChild(guest);
     });
     if (people.length > room) box.appendChild(el('span', '', 'e mais ' + (people.length - room)));
   }
 
   function renderLobby() {
-    $('lobbyTitle').textContent = state.ranking.length ? 'Quem é a próxima estrela?' : 'O palco é seu';
+    $('lobbyTitle').textContent = state.waiting || { duel: 'Quem vai duelar?', teams: 'Dó contra Ré' }[state.mode] ||
+      (state.ranking.length ? 'Quem é a próxima estrela?' : 'O palco é seu');
+    $('lobbyTitle').className = state.waiting ? 'waiting' : '';
     $('rankBox').hidden = !state.ranking.length;
     $('lobby').className = 'screen scene lobby' + (state.ranking.length ? '' : ' solo');
     var list = $('ranking');
@@ -346,7 +441,7 @@
   var cheerTimer = null;
   function cheer() {
     clearTimeout(cheerTimer);
-    var set = $('result');
+    var set = $(state && state.phase === 'final' ? 'final' : 'result');
     if (set.className.indexOf(' cheer') < 0) set.className += ' cheer';
     cheerTimer = setTimeout(function () { set.className = set.className.replace(' cheer', ''); }, 1800);
   }
@@ -365,7 +460,8 @@
     later(700, function () { $('resultParts').className = 'shown'; });
     later(1500, function () {
       var line = place ? place + 'º lugar da noite' : '';
-      if (state.bestCombo > 1) line += (line ? ', ' : '') + 'maior combo: ' + state.bestCombo;
+      if (state.bestCombo > 1 && !partial()) line += (line ? ', ' : '') + 'maior combo: ' + state.bestCombo;
+      if (partial()) line += (line ? '. ' : '') + partial();
       $('resultPlace').textContent = line;
       if (record) $('seal').className = 'display shown';
     });
@@ -557,13 +653,19 @@
     sound.play('join');
   };
   showMute();
+  $('mode').onclick = openModes;
   /* Setas do controle: alternam entre os botões visíveis, mesmo em TVs que não fazem isso sozinhas. */
   document.addEventListener('keydown', function (e) {
-    if (e.keyCode < 37 || e.keyCode > 40 || !awake) return;
-    var buttons = [$('skip'), $('mute')].filter(function (b) { return !b.hidden; });
+    if (!awake) return;
+    // Voltar: Esc no computador, 461 na LG, 10009 na Samsung.
+    if (!$('modes').hidden && [8, 27, 461, 10009].indexOf(e.keyCode) >= 0) { e.preventDefault(); closeModes(); return; }
+    if (e.keyCode < 37 || e.keyCode > 40) return;
+    var buttons = controls(), at = buttons.indexOf(document.activeElement);
     if (!buttons.length) return;
     e.preventDefault();
-    buttons[(buttons.indexOf(document.activeElement) + 1) % buttons.length].focus();
+    if (at < 0) at = 0;
+    else at = (at + (e.keyCode < 39 ? buttons.length - 1 : 1)) % buttons.length;
+    buttons[at].focus();
   });
   /* Hospedagens gratuitas desligam o servidor sem visitas; a TV aberta conta como visita. */
   setInterval(function () {

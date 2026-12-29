@@ -61,6 +61,19 @@ notas aleatórias e silêncio).
 Encerrar pelo celular antes de um minuto não gera nota. Quem é chamado tem 90
 segundos para tocar em "Cantar".
 
+## Modos de festa
+
+O botão "Modo", na TV, troca entre os três sem apagar a fila (setas e OK no
+controle; Voltar fecha). As regras ficam em `src/modes.js`.
+
+- **Livre:** cada pessoa canta na ordem da fila.
+- **Duelo:** duas pessoas, uma música cada; a maior nota vence. Quem não aparece ou desiste perde por W.O.
+- **Times:** Dó contra Ré, três músicas para cada lado; a maior média vence. Quem entra vai para o time menor e pode trocar pelo celular entre as partidas. Ausência não gasta a vez do time; desistir com a música tocando vale zero.
+
+Empate continua empate. Vídeo que não abre não prejudica ninguém: a vez continua
+sendo da mesma pessoa ou do mesmo time. Em partida, pular pela TV depois de um
+minuto de música conta a nota. Mudar de modo encerra a partida atual.
+
 ## Sons da TV
 
 Os efeitos são sintetizados com Web Audio em `public/tv-sound.js`; não há

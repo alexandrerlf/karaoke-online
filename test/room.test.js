@@ -168,7 +168,7 @@ test('avatar escolhido acompanha a pessoa na sala, na fila e no ranking', () => 
   const ana = room.join('Ana', undefined, 7);
   room.join('Bia', undefined, 99);
   room.join('Caio', undefined, '3');
-  assert.deepEqual(room.publicState(0).members, [{ name: 'Ana', avatar: 7 }, { name: 'Bia', avatar: 1 }, { name: 'Caio', avatar: 2 }]);
+  assert.deepEqual(room.publicState(0).members.map(({ name, avatar }) => ({ name, avatar })), [{ name: 'Ana', avatar: 7 }, { name: 'Bia', avatar: 1 }, { name: 'Caio', avatar: 2 }]);
   room.add(ana.id, VID, 'Evidências', 0);
   assert.equal(room.current.avatar, 7);
   room.ready(ana.id);

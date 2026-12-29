@@ -1,9 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { CARRY, computeScore, emptyBatch, FRAMES_PER_SEC, NOTE_RANGE, scoreParts } from '../public/scoring.js';
+import { MODES, plan, startMatch, TEAMS } from './modes.js';
 import { PhraseTracker } from './phrases.js';
 
 export const CALL_MS = 90_000;
 export const RESULT_MS = 12_000;
+export const FINAL_MS = 15_000;
 const MIN_SCORED_MS = 60_000;
 const MAX_MEMBERS = 100;
 const MAX_PER_MEMBER = 5;
@@ -38,7 +40,9 @@ function readNotes(raw, steady) {
 }
 
 export class Room {
-  phase = 'idle'; // idle | calling | playing | result
+  phase = 'idle'; // idle | calling | playing | result | final
+  mode = 'free';
+  match = null; // partida em andamento, no duelo e nos times
   current = null;
   queue = [];
   ranking = [];
@@ -49,7 +53,7 @@ export class Room {
   quality = 0; // quão bem foi o último lote, de 0 a 1
   startedAt = null;
   deadline = null;
-  #members = new Map(); // token -> { id, name, avatar }
+  #members = new Map(); // token -> { id, name, avatar, team }
   #batch = emptyBatch();
   #phrases = new PhraseTracker();
   #lastBatchAt = 0;
@@ -70,14 +74,15 @@ export class Room {
       return { ...known, token };
     }
     if (this.#members.size >= MAX_MEMBERS) throw new RoomError('A sala está cheia.');
-    const member = { id: newId(), name, avatar };
+    const [a, b] = this.#teamSizes();
+    const member = { id: newId(), name, avatar, team: a > b ? 1 : 0 };
     token = newId();
     this.#members.set(token, member);
     return { ...member, token };
   }
 
   add(memberId, videoId, title, now) {
-    const member = [...this.#members.values()].find((m) => m.id === memberId);
+    const member = this.#member(memberId);
     if (!member) throw new RoomError('Entre na sala de novo.');
     if (!/^[\w-]{11}$/.test(videoId)) throw new RoomError('Esse vídeo não é válido.');
     if (this.queue.length >= MAX_QUEUE) throw new RoomError('A fila está cheia.');
@@ -92,7 +97,24 @@ export class Room {
       singer: member.name,
       avatar: member.avatar,
     });
-    if (this.phase === 'idle') this.#next(now);
+    if (this.phase === 'idle') this.#start(now);
+  }
+
+  /** Troca o modo sem mexer na fila; quem está no palco termina a sua música. */
+  setMode(mode, now) {
+    if (!MODES.includes(mode) || mode === this.mode) return;
+    this.mode = mode;
+    this.match = null;
+    if (this.phase === 'idle' || this.phase === 'final') this.#next(now);
+  }
+
+  switchTeam(memberId, now) {
+    const member = this.#member(memberId);
+    if (!member || this.mode !== 'teams') return;
+    if (this.match) throw new RoomError('Dá para trocar de time quando a partida acabar.');
+    if (this.#teamSizes()[member.team] < 2) throw new RoomError('Seu time ficaria vazio. Chame mais alguém antes de trocar.');
+    member.team = 1 - member.team;
+    if (this.phase === 'idle') this.#start(now);
   }
 
   remove(memberId, itemId) {
@@ -113,12 +135,16 @@ export class Room {
   /** Quem canta encerra; depois de um minuto de música ainda recebe a nota. */
   skip(memberId, now) {
     if (!['calling', 'playing'].includes(this.phase) || this.current.singerId !== memberId) return;
-    if (this.startedAt !== null && now - this.startedAt >= MIN_SCORED_MS) this.#finish(now);
-    else this.#next(now);
+    if (this.#sangEnough(now)) this.#finish(now);
+    else this.#drop(now);
   }
 
+  /** Pulada pela TV: em partida, uma música que já passou de um minuto vale nota. */
   tvSkip(itemId, now) {
-    if (this.current?.id === itemId) this.#next(now);
+    if (this.current?.id !== itemId) return;
+    if (this.phase === 'result') this.#next(now);
+    else if (this.match && this.#sangEnough(now)) this.#finish(now);
+    else this.#drop(now);
   }
 
   tvStarted(itemId, now) {
@@ -135,7 +161,7 @@ export class Room {
   tvFailed(itemId, now) {
     if (!this.#isPlaying(itemId)) return;
     const { title } = this.current;
-    this.#next(now);
+    this.#drop(now, true);
     this.notice = `“${title}” não pode tocar aqui. Escolha outra versão.`;
   }
 
@@ -172,20 +198,34 @@ export class Room {
   /** Aplica prazos vencidos; devolve se algo mudou. */
   tick(now) {
     if (this.deadline === null || now < this.deadline) return false;
-    const missed = this.phase === 'calling' ? this.current.singer : null;
-    this.#next(now);
+    let missed = null;
+    if (this.phase === 'calling') {
+      missed = this.current.singer;
+      this.#drop(now);
+    } else {
+      if (this.phase === 'idle') { // duelo à espera de outra música de quem ficou sem vídeo
+        missed = this.match.sides[this.match.waitingSide].name;
+        this.match.record(null, this.match.waitingSide);
+      }
+      this.#next(now);
+    }
     if (missed) this.notice = `${missed} não apareceu. A fila andou.`;
     return true;
   }
 
   publicState(now) {
+    const { order, planned } = plan(this.mode, this.queue, this.match, this.#teamOf, this.#teamSizes());
     return {
       code: this.code,
       phase: this.phase,
       current: this.current,
-      queue: this.queue,
+      mode: this.mode,
+      match: this.match?.view() ?? null,
+      waiting: this.#waiting(),
+      queue: order,
+      planned,
       ranking: this.ranking,
-      members: [...this.#members.values()].map(({ name, avatar }) => ({ name, avatar })),
+      members: [...this.#members.values()].map(({ id, name, avatar, team }) => ({ id, name, avatar, team })),
       notice: this.notice,
       score: this.score,
       parts: this.parts,
@@ -194,6 +234,33 @@ export class Room {
       started: this.startedAt !== null,
       remainingMs: this.deadline === null ? null : Math.max(0, this.deadline - now),
     };
+  }
+
+  #member(id) {
+    return [...this.#members.values()].find((m) => m.id === id);
+  }
+
+  #teamOf = (id) => this.#member(id)?.team;
+
+  #teamSizes() {
+    const sizes = [0, 0];
+    for (const m of this.#members.values()) sizes[m.team]++;
+    return sizes;
+  }
+
+  #sangEnough(now) {
+    return this.startedAt !== null && now - this.startedAt >= MIN_SCORED_MS;
+  }
+
+  /** Por que o palco está parado, quando há fila ou partida; senão, vazio. */
+  #waiting() {
+    if (this.phase !== 'idle' || this.mode === 'free') return '';
+    if (this.mode === 'duel') {
+      if (this.match) return `${this.match.sides[this.match.waitingSide].name}, escolha outra música para o duelo.`;
+      return this.queue.length ? `${this.queue[0].singer} já escolheu. Quem encara o duelo?` : '';
+    }
+    if (this.#teamSizes().some((n) => !n)) return 'Falta gente para formar dois times.';
+    return this.match ? `Falta música do ${TEAMS[this.match.waitingSide]}.` : '';
   }
 
   #isPlaying(itemId) {
@@ -209,8 +276,22 @@ export class Room {
     this.ranking = [...this.ranking, { id, singer, avatar, title, score: this.score }]
       .sort((a, b) => b.score - a.score)
       .slice(0, 10);
+    if (this.match?.turn != null) this.match.record(this.score);
     this.phase = 'result';
     this.deadline = now + RESULT_MS;
+  }
+
+  /** A música sai sem nota: ausência, desistência ou vídeo que não toca. */
+  #drop(now, broken = false) {
+    const { match } = this;
+    if (match?.turn != null) {
+      // Vídeo que nem começou não é culpa de quem ia cantar: a vez continua.
+      if (this.phase === 'playing' && this.startedAt === null) broken = true;
+      if (!broken && match.kind === 'duel') match.record(null);
+      else if (!broken && this.startedAt !== null) match.record(0);
+      match.turn = null;
+    }
+    this.#next(now);
   }
 
   #next(now) {
@@ -218,8 +299,32 @@ export class Room {
     this.score = 0;
     this.parts = null;
     this.startedAt = null;
-    this.current = this.queue.shift() ?? null;
-    this.phase = this.current ? 'calling' : 'idle';
-    this.deadline = this.current ? now + CALL_MS : null;
+    this.current = null;
+    if (this.phase === 'final') this.match = null;
+    if (this.match?.done) {
+      this.phase = 'final';
+      this.deadline = now + FINAL_MS;
+      return;
+    }
+    this.phase = 'idle';
+    this.deadline = this.match?.kind === 'duel' ? now + CALL_MS : null;
+    this.#start(now);
+  }
+
+  /** Chama a próxima pessoa, se o modo já tiver quem cante. */
+  #start(now) {
+    let index = 0;
+    if (this.mode !== 'free' && this.queue.length) {
+      this.match ??= startMatch(this.mode, this.queue, this.#teamOf, this.#teamSizes());
+      const found = this.match?.next(this.queue, this.#teamOf);
+      if (!found) return;
+      index = found.index;
+      this.match.turn = found.side;
+    }
+    if (!this.queue.length) return;
+    [this.current] = this.queue.splice(index, 1);
+    this.notice = '';
+    this.phase = 'calling';
+    this.deadline = now + CALL_MS;
   }
 }

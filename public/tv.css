@@ -47,13 +47,14 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
 .invite { position: relative; flex: 1; min-width: 0; }
 .invite h1 { font-size: 8.4vh; margin-bottom: 4vh; text-shadow: 0 .6vh 3vh rgba(26,7,17,.9); }
 .solo .invite h1 { font-size: 13vh; }
+.invite .waiting, .solo .invite .waiting { font-size: 6vh; max-width: 54vw; color: var(--luz); }
 .ticket { display: inline-flex; align-items: center; background: var(--marfim); color: var(--coxia); border-radius: 2.4vh; padding: 2.2vh; box-shadow: 0 3vh 8vh rgba(26,7,17,.55); }
 .ticket img { width: 35vh; height: 35vh; display: block; margin-right: 3.5vh; }
 .ticket p { font-weight: 700; }
 .ticket .or { font-weight: 400; max-width: 42vh; overflow-wrap: anywhere; word-break: break-word; margin: 1vh 0; }
 #code { font-size: 11vh; line-height: 1; letter-spacing: .06em; color: var(--veludo); padding-right: 2vh; }
 #members { display: flex; align-items: flex-end; margin-top: 4vh; height: 14.5vh; }
-.guest { width: 8vw; margin-right: .6vw; text-align: center; line-height: 1.2; }
+.guest { position: relative; width: 8vw; margin-right: .6vw; text-align: center; line-height: 1.2; }
 .guest .avatar { width: 10vh; height: 10vh; }
 .guest b { display: block; margin-top: .8vh; font-size: 2.6vh; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 .2vh 1vh rgba(26,7,17,.9); }
 .guest.new { animation: arrive .7s cubic-bezier(.2,.9,.3,1.1); }
@@ -70,11 +71,11 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
 
 /* Cenas com o mico: cenário no fundo, mico no palco, plateia na frente. */
 .scene { overflow: hidden; animation: fade .5s; }
-#start, #calling, #result { padding: 0; }
+#start, #calling, #result, #final { padding: 0; }
 .set, .shade { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: 50% 100%; }
 .set { animation: drift 26s ease-in-out infinite alternate; }
 #calling .set { background-image: url('/art/cena-chamada.jpg'); animation: lightUp .7s .15s both, drift 26s ease-in-out infinite alternate; }
-#result .set { background-image: url('/art/cena-resultado.jpg'); }
+#result .set, #final .set { background-image: url('/art/cena-resultado.jpg'); }
 .mico { position: absolute; bottom: 6vh; height: 88vh; width: auto; transform-origin: 50% 100%; }
 #calling .mico { left: 9vw; animation: enter .65s .3s cubic-bezier(.2,.9,.3,1.15) both, breathe 3.4s 1s ease-in-out infinite; }
 .copy { position: absolute; }
@@ -150,18 +151,51 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
 .crowd { position: absolute; left: 0; width: 100%; height: 26vh; bottom: -7vh; background-repeat: repeat-x; background-size: auto 100%; background-position: 50% 0; transition: transform .6s cubic-bezier(.3,1.3,.5,1); }
 .crowd.back { background-image: url('/art/plateia-fundo.png'); transform: translateY(3vh); }
 .crowd.front { background-image: url('/art/plateia-frente.png'); bottom: -11vh; background-position: 30% 0; }
-#result.low .crowd, #result.suspense .crowd { transform: translateY(6vh); }
-#result.high .crowd.back, #result.star .crowd.back { transform: translateY(-3vh); }
-#result.high .crowd.front, #result.star .crowd.front { transform: translateY(-2vh); }
-#result.cheer .crowd { animation: jump .45s infinite alternate ease-in-out; }
-#result.cheer .crowd.front { animation-delay: -.2s; }
+#result.low .crowd, .suspense .crowd { transform: translateY(6vh); }
+#result.high .crowd.back, .star .crowd.back { transform: translateY(-3vh); }
+#result.high .crowd.front, .star .crowd.front { transform: translateY(-2vh); }
+#result.cheer .crowd, #final.cheer .crowd { animation: jump .45s infinite alternate ease-in-out; }
+#result.cheer .crowd.front, #final.cheer .crowd.front { animation-delay: -.2s; }
 
 #confetti, #reactions { position: absolute; z-index: 5; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
 #reactions.playing { top: auto; bottom: 0; height: 17%; } /* só na faixa, sem cobrir o vídeo */
 #reactions span { position: absolute; bottom: 0; font-size: 8vh; line-height: 1; animation: rise 3s ease-out forwards; }
 #reactions.playing span { font-size: 6vh; animation: hop 1.8s ease-out forwards; }
 #skip { position: absolute; z-index: 6; right: 2.5vw; bottom: 5.2vh; max-width: 10vw; line-height: 1.2; border: .25vh solid var(--po); padding: 1.3vh 1.6vw; border-radius: 6vh; font-weight: 700; font-size: 2.4vh; }
-#mute { position: absolute; z-index: 6; right: 2.5vw; top: 4vh; border: .25vh solid var(--po); padding: 1vh 1.6vw; border-radius: 6vh; font-size: 2.4vh; }
+#tools { position: absolute; z-index: 6; right: 2.5vw; top: 4vh; display: flex; }
+#tools button { margin-left: 1vw; border: .25vh solid var(--po); padding: 1vh 1.6vw; border-radius: 6vh; font-size: 2.4vh; background: rgba(26,7,17,.55); }
+
+/* Escolha do modo */
+#modes { position: absolute; z-index: 8; top: 0; left: 0; width: 100%; height: 100%; padding: 6vh 5vw; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: radial-gradient(ellipse at 50% 30%, var(--vinho), var(--coxia) 75%) var(--coxia); animation: fade .3s; }
+#modes h1 { font-size: 9vh; margin-bottom: 6vh; }
+#modeList { display: flex; margin-bottom: 5vh; }
+.mode { width: 26vw; margin: 0 1.2vw; padding: 4.5vh 1.8vw; border-radius: 3vh; background: #56142f; transition: transform .15s, background .15s; }
+.mode:focus { background: var(--veludo); transform: scale(1.05); outline-color: var(--luz); }
+.mode .faces { height: 11vh; margin-bottom: 2.5vh; }
+.mode .faces b { margin: 0 1vw; font-size: 4.5vh; color: var(--luz); }
+.mode .avatar { width: 10vh; height: 10vh; }
+.about b { display: block; font-size: 6.5vh; margin-bottom: 1.2vh; }
+.about span { display: block; min-height: 4.2em; font-size: 2.9vh; }
+.faces { display: flex; align-items: center; justify-content: center; }
+.faces .avatar + .avatar { margin-left: -2.4vh; }
+
+/* Placar final: um lado de cada vez no escuro, até a luz achar quem venceu. */
+#final { text-align: center; }
+#final .shade { opacity: .75; }
+#final.star .shade, #final.high .shade { opacity: .3; }
+#finalTitle { position: absolute; left: 4vw; right: 4vw; top: 13vh; font-size: 8.5vh; text-shadow: 0 .6vh 3vh rgba(26,7,17,.9); }
+#sides { position: absolute; left: 5vw; right: 5vw; top: 27vh; display: flex; justify-content: space-between; align-items: center; }
+#finalMico { height: 60vh; width: auto; margin: 0 -3vw; }
+.side { width: 31vw; padding: 4vh 1.5vw; border-radius: 3vh; background: rgba(26,7,17,.78); transition: transform .5s cubic-bezier(.3,1.3,.5,1), background .5s, opacity .5s; }
+.side .avatar { width: 13vh; height: 13vh; }
+.side h2 { margin-top: 2.5vh; font-size: 4.6vh; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.points { font-size: 15vh; line-height: 1.1; color: var(--luz); }
+.side.won { background: var(--luz); color: var(--coxia); transform: scale(1.06); }
+.side.won .points, .side.won .soft { color: var(--coxia); }
+.side.lost { opacity: .8; }
+
+.team0, .team1 { position: absolute; right: .4vw; top: -.8vh; padding: .2vh 1vh; border-radius: 2vh; font-size: 2.3vh; font-weight: 700; color: var(--coxia); background: var(--luz); }
+.team1 { background: var(--blush); }
 #skip.armed { background: var(--blush); border-color: var(--blush); color: var(--coxia); border-radius: 2vh; }
 #notice { position: absolute; z-index: 7; left: 50%; top: 3vh; transform: translateX(-50%); width: max-content; max-width: 86vw; padding: 1.4vh 3vh; border-radius: 6vh; background: var(--marfim); color: var(--coxia); font-weight: 700; box-shadow: 0 1vh 5vh rgba(26,7,17,.6); }
 
@@ -233,7 +267,7 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
   /* Texto em cima, mico embaixo, no centro do refletor. */
   #calling .set { background-position: 17% 100%; }
   #calling .mico { left: 50%; height: 44vh; bottom: 7vh; margin-left: -15vh; }
-  #calling .copy { left: 6vw; right: 6vw; top: 15vw; height: auto; display: block; text-align: center; }
+  #calling .copy { left: 6vw; right: 6vw; top: 24vw; height: auto; display: block; text-align: center; }
   #calling .title { width: max-content; margin: 0 auto; }
   .now { justify-content: center; }
   .now .avatar { width: 11vw; height: 11vw; margin-right: 3vw; }
@@ -241,7 +275,7 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
   .song p { max-height: 3.9em; }
   .song img { width: 28vw; height: 15.7vw; border-radius: 2vw; margin-right: 3vw; }
   #upNext { margin-top: 1vw; }
-  .corner { left: 6vw; right: 34vw; top: 5vw; bottom: auto; font-size: 3.4vw; text-align: left; overflow-wrap: anywhere; }
+  .corner { left: 6vw; right: 6vw; top: 15vw; bottom: auto; font-size: 3.4vw; text-align: center; overflow-wrap: anywhere; }
 
   /* Vídeo em 16:9 no alto; o painel de quem canta ocupa o resto. */
   #video { height: 56.25vw; }
@@ -275,7 +309,30 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
   #reactions.playing span { animation: rise 3s ease-out forwards; }
   #skip { right: 6vw; bottom: 6vw; max-width: 30vw; font-size: 4vw; padding: 2.4vw 5vw; border-width: .4vw; border-radius: 8vw; }
   #skip.armed { border-radius: 4vw; }
-  #mute { right: 6vw; top: 5vw; font-size: 3.4vw; padding: 1.6vw 4vw; border-width: .4vw; border-radius: 8vw; }
+  #tools { right: 6vw; top: 4vw; }
+  #tools button { margin-left: 2.5vw; font-size: 3.4vw; padding: 1.6vw 4vw; border-width: .4vw; border-radius: 8vw; }
+  #modes h1 { font-size: 9vw; margin-bottom: 6vw; }
+  #modeList { flex-direction: column; margin-bottom: 5vw; }
+  .mode { display: flex; align-items: center; width: 86vw; margin: 0 0 4vw; padding: 4vw; border-radius: 4vw; text-align: left; }
+  .mode .faces { flex: none; width: 34vw; height: auto; margin: 0; }
+  .mode .faces b { font-size: 5vw; margin: 0 1vw; }
+  .mode .avatar { width: 11vw; height: 11vw; }
+  .faces .avatar + .avatar { margin-left: -5vw; }
+  .about { flex: 1; padding-left: 3vw; }
+  .about b { font-size: 7.5vw; margin: 0; }
+  .about span { min-height: 0; font-size: 3.7vw; line-height: 1.3; }
+  .invite .waiting, .solo .invite .waiting { font-size: 7.4vw; max-width: none; white-space: normal; }
+  .team0, .team1 { right: 1vw; top: -1vw; padding: 0 1.6vw; border-radius: 3vw; font-size: 3.2vw; }
+  #finalTitle { top: 13vh; font-size: 9vw; }
+  #sides { top: 26vh; flex-wrap: wrap; }
+  .side { width: 42vw; padding: 4vw 2vw; border-radius: 4vw; }
+  .side .avatar { width: 15vw; height: 15vw; }
+  .side .avatar + .avatar { margin-left: -7vw; }
+  .side h2 { font-size: 5vw; margin-top: 2vw; }
+  .points { font-size: 17vw; white-space: nowrap; }
+  .points.absent { font-size: 13vw; line-height: 1.44; }
+  .side .soft { font-size: 3.4vw; }
+  #finalMico { order: 3; height: 36vh; margin: 3vh auto 0; }
   #notice { width: 88vw; max-width: 88vw; padding: 3vw 5vw; border-radius: 5vw; text-align: center; }
 }
 
@@ -296,7 +353,15 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
   .ticket img { width: 30vw; height: 30vw; }
   .rank { margin-top: 2vw; }
   .rank li:nth-child(n+3) { display: none; }
-  #calling .copy { top: 11vw; }
+  #calling .copy { top: 17vw; }
+  .corner { top: 11.5vw; }
+  #tools { top: 3vw; }
+  #finalTitle { top: 14vh; font-size: 4.9vw; }
+  #sides { top: 23vh; }
+  .side .avatar { width: 11vw; height: 11vw; }
+  .side .avatar + .avatar { margin-left: -4vw; }
+  .points, .points.absent { font-size: 12vw; line-height: 1.1; }
+  #finalMico { height: 32vh; margin-top: 2vh; }
   #calling .mico { height: 38vh; margin-left: -12vh; }
   #upNext { display: none; }
   .strip { padding: 2vw 6vw 19vw; }

@@ -69,7 +69,7 @@
     <div class="set"></div>
     <img class="mico" data-pose="anuncia" alt="">
     <div class="copy">
-      <p class="lead now"><img id="callFace" class="avatar" alt="">No palco agora</p>
+      <p class="lead now"><img id="callFace" class="avatar" alt=""><span id="callRole"></span></p>
       <h1 id="callName" class="title"></h1>
       <div class="song"><img id="callArt" alt=""><p id="callTitle"></p></div>
       <p class="lead">Toque em “Cantar” no celular <span id="callTime"></span></p>
@@ -100,11 +100,29 @@
     <div class="crowd front"></div>
   </main>
 
+  <main id="final" class="screen scene" hidden>
+    <div class="set"></div>
+    <div class="shade"></div>
+    <h1 id="finalTitle"></h1>
+    <div id="sides">
+      <section class="side"></section>
+      <img id="finalMico" alt="">
+      <section class="side"></section>
+    </div>
+    <div class="crowd back"></div>
+    <div class="crowd front"></div>
+  </main>
+
   <canvas id="confetti" aria-hidden="true"></canvas>
   <div id="reactions" aria-hidden="true"></div>
   <p id="notice" role="status" hidden></p>
-  <button id="mute" hidden></button>
+  <div id="tools"><button id="mode" hidden></button><button id="mute" hidden></button></div>
   <button id="skip" hidden>Pular</button>
+  <section id="modes" role="dialog" aria-labelledby="modesTitle" hidden>
+    <h1 id="modesTitle">Como vai ser a festa?</h1>
+    <div id="modeList"></div>
+    <p id="modesNote" class="lead"></p>
+  </section>
   <script src="/tv-sound.js"></script>
   <script src="/tv.js"></script>
 </body>

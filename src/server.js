@@ -170,6 +170,7 @@ export function createApp({ youtubeKey, publicUrl, fetch = globalThis.fetch } = 
       ended: () => room.tvEnded(msg.itemId, now),
       failed: () => room.tvFailed(msg.itemId, now),
       skip: () => room.tvSkip(msg.itemId, now),
+      mode: () => room.setMode(msg.mode, now),
     } : {
       add: () => {
         room.add(memberId, msg.videoId, msg.title, now);
@@ -177,6 +178,7 @@ export function createApp({ youtubeKey, publicUrl, fetch = globalThis.fetch } = 
       },
       remove: () => room.remove(memberId, msg.itemId),
       ready: () => room.ready(memberId),
+      team: () => room.switchTeam(memberId, now),
       skip: () => room.skip(memberId, now),
     };
     if (!Object.hasOwn(actions, msg.t)) return;

@@ -114,7 +114,7 @@ function onMessage(msg) {
     if (justAdded) {
       justAdded = false;
       const place = state.queue.findLastIndex?.((i) => i.singerId === me.id) ?? -1;
-      if (place >= 0) toast(place ? `Na fila! ${place + 1} músicas antes da sua.` : 'Na fila! A sua é a próxima.');
+      if (place >= 0) toast(place >= state.planned ? `Na fila! ${pairing()}` : place ? `Na fila! ${place + 1} músicas antes da sua.` : 'Na fila! A sua é a próxima.');
     }
   } else if (msg.t === 'live') {
     showScore(msg.score);
@@ -215,10 +215,11 @@ function renderHome(cur) {
   if (cur) art($('nowArt'), cur.videoId);
   $('nowWho').textContent = cur
     ? `${cur.singer} ${state.phase === 'calling' ? 'vai cantar' : state.phase === 'result' ? `tirou ${state.score} em` : 'está no palco com'}`
-    : 'O palco está livre';
-  $('nowTitle').textContent = cur?.title ?? 'Escolha uma música e comece a noite';
-  $('cheer').hidden = !cur;
-  pose($('fan'), cur ? 'torce' : 'convida');
+    : state.phase === 'final' ? 'Placar final' : 'O palco está livre';
+  $('nowTitle').textContent = cur?.title ?? (state.match?.headline || state.waiting || 'Escolha uma música e comece a noite');
+  $('cheer').hidden = !cur && state.phase !== 'final';
+  pose($('fan'), state.phase === 'final' ? 'comemora' : cur ? 'torce' : 'convida');
+  renderParty();
   renderTonight();
 
   $('badge').hidden = !state.queue.length;
@@ -242,12 +243,33 @@ function renderHome(cur) {
   if (!state.ranking.length) $('ranking').append(el('li', 'empty', 'As notas aparecem aqui depois da primeira música.'));
 }
 
+const TEAMS = ['Dó', 'Ré'];
+const points = (n) => (n === null ? '–' : String(n).replace('.', ','));
+/** Por que a música da pessoa ainda não tem vez certa. */
+const pairing = () => (state.mode === 'duel' ? 'Falta alguém para duelar com você.' : 'Falta música do outro time.');
+
+/** Duelo ou times: de que lado a pessoa está e o placar até agora. */
+function renderParty() {
+  const { mode, match } = state;
+  $('party').hidden = mode === 'free';
+  if (mode === 'free') return;
+  const team = state.members.find((m) => m.id === me.id)?.team ?? 0;
+  $('partyName').textContent = mode === 'teams' ? `Você é do Time ${TEAMS[team]}`
+    : match ? `${match.sides[0].name} x ${match.sides[1].name}` : 'Noite de duelos';
+  const [a, b] = match?.sides ?? [];
+  $('partyScore').textContent = !match ? (mode === 'duel' ? 'Uma música cada. A maior nota vence.' : 'Três músicas para cada time. A maior média vence.')
+    : mode === 'teams' ? `Média: Dó ${points(a.average)}, Ré ${points(b.average)}`
+    : [a, b].map((s) => `${s.name}: ${!s.scores.length ? 'vai cantar' : s.scores[0] === null ? 'W.O.' : s.scores[0]}`).join(', ');
+  $('switchTeam').hidden = mode !== 'teams' || Boolean(match);
+  $('switchTeam').textContent = `Mudar para o Time ${TEAMS[1 - team]}`;
+}
+
 /** A noite num relance: a vez da pessoa, o destaque, quem vem depois e quem está na sala. */
 function renderTonight() {
   const place = state.queue.findIndex((i) => i.singerId === me.id);
   $('myTurn').hidden = place < 0;
   if (place >= 0) {
-    $('myPlace').textContent = place === 0 ? 'Você é a próxima pessoa' : place === 1 ? 'Falta 1 música para a sua vez' : `Faltam ${place} músicas para a sua vez`;
+    $('myPlace').textContent = place >= state.planned ? pairing() : place === 0 ? 'Você é a próxima pessoa' : place === 1 ? 'Falta 1 música para a sua vez' : `Faltam ${place} músicas para a sua vez`;
     $('mySong').textContent = state.queue[place].title;
   }
   const best = state.ranking[0];
@@ -259,6 +281,7 @@ function renderTonight() {
   $('people').replaceChildren(...state.members.slice(-12).reverse().map((m) => {
     const li = el('li', '');
     li.append(avatar(m.avatar), el('span', '', m.name));
+    if (state.mode === 'teams') li.append(el('small', `team${m.team}`, TEAMS[m.team]));
     return li;
   }));
 }
@@ -459,6 +482,7 @@ async function singNow() {
   if (on) send({ t: 'ready' });
   render();
 }
+$('switchTeam').onclick = () => send({ t: 'team' });
 $('sing').onclick = singNow;
 $('micOn').onclick = singNow;
 
