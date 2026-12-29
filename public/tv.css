@@ -171,9 +171,9 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
 #modeList { display: flex; margin-bottom: 5vh; }
 .mode { width: 26vw; margin: 0 1.2vw; padding: 4.5vh 1.8vw; border-radius: 3vh; background: #56142f; transition: transform .15s, background .15s; }
 .mode:focus { background: var(--veludo); transform: scale(1.05); outline-color: var(--luz); }
-.mode .faces { height: 11vh; margin-bottom: 2.5vh; }
-.mode .faces b { margin: 0 1vw; font-size: 4.5vh; color: var(--luz); }
-.mode .avatar { width: 10vh; height: 10vh; }
+.icon { display: block; margin-bottom: 2.5vh; color: var(--luz); }
+.icon svg { height: 13vh; width: 19.5vh; fill: #56142f; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: fill .15s; }
+.mode:focus .icon svg { fill: var(--veludo); }
 .about b { display: block; font-size: 6.5vh; margin-bottom: 1.2vh; }
 .about span { display: block; min-height: 4.2em; font-size: 2.9vh; }
 .faces { display: flex; align-items: center; justify-content: center; }
@@ -231,24 +231,28 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
   #opening .title { font-size: 9.4vw; }
   #start .set { background-image: linear-gradient(180deg, rgba(26,7,17,.55) 0, rgba(26,7,17,.62) 58%, rgba(26,7,17,0) 80%), url('/art/cena-inicio.jpg'); background-position: 82% 100%; }
   #start .copy { left: 6vw; right: 6vw; width: auto; top: 5vh; height: auto; }
-  #start .mico { left: 50%; height: 36vh; bottom: 3vh; margin-left: -14vh; }
-  .sign { padding: 6vw 8vw 7vw; margin-bottom: 5vw; border-width: 3vw; border-radius: 5vw; }
+  #start .mico { left: 0; right: 0; margin: 0 auto; bottom: 3vh; height: calc(92vh - 113vw); max-height: 100vw; } /* o que sobra abaixo dos textos */
+  .sign { padding: 4.5vw 8vw 5.5vw; margin-bottom: 4vw; border-width: 3vw; border-radius: 5vw; }
   .sign .logo { font-size: 15vw; }
   .sign .bulbs { top: -1.5vw; left: -1.5vw; right: -1.5vw; bottom: -1.5vw; }
   .btn { font-size: 5vw; padding: 3.6vw 9vw; border-radius: 12vw; text-decoration: none; }
-  #start .btn { margin: 5vw 0 0; }
-  #start #startBtn { background: none; color: var(--marfim); border: .4vw solid var(--po); box-shadow: none; margin: 3.5vw 0; }
+  #start .btn { margin: 4vw 0 0; }
+  #start #startBtn { background: none; color: var(--marfim); border: .4vw solid var(--po); box-shadow: none; margin: 3vw 0; }
   #light { background: radial-gradient(ellipse 95% 55% at 50% 44%, rgba(255,150,80,.22) 0, rgba(255,130,90,.08) 45%, rgba(26,7,17,.72) 100%); }
 
   .lobby, .lobby.solo { flex-direction: column; justify-content: center; align-items: center; text-align: center; }
-  .lobby.solo { justify-content: flex-start; }
-  #lobby.solo .mico { left: 50%; height: 33vh; bottom: 2vh; margin-left: -13vh; }
+  .lobby.solo { justify-content: flex-start; padding-top: 18vw; }
+  /* O mico cresce até perto do convite: a altura é o que sobra abaixo dele. */
+  #lobby.solo .mico { left: 0; right: 0; margin: 0 auto; bottom: 2vh; height: calc(98vh - 109vw); max-height: 115vw; }
+  #lobby.solo.long .mico { height: calc(98vh - 121vw); }
+  #lobby.solo.empty .mico { height: calc(98vh - 85vw); }
   .invite { flex: none; width: 100%; }
   .invite h1, .solo .invite h1 { font-size: 12vw; margin-bottom: 5vw; }
   .ticket { padding: 3.5vw; border-radius: 4vw; text-align: left; max-width: 100%; }
   .ticket img { width: 36vw; height: 36vw; margin-right: 4vw; }
   .ticket p { font-size: 3.7vw; line-height: 1.3; }
-  .ticket .or { max-width: 38vw; margin: 1.5vw 0; }
+  .ticket .or { max-width: 41vw; margin: 1.5vw 0; }
+  .ticket .or b { font-size: 3.4vw; }
   .ticket #code { font-size: 11vw; line-height: 1; padding: 0; }
   #members { justify-content: center; margin-top: 4vw; height: 20vw; }
   .guest { width: 19vw; margin: 0 .5vw; }
@@ -314,11 +318,10 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
   #modes h1 { font-size: 9vw; margin-bottom: 6vw; }
   #modeList { flex-direction: column; margin-bottom: 5vw; }
   .mode { display: flex; align-items: center; width: 86vw; margin: 0 0 4vw; padding: 4vw; border-radius: 4vw; text-align: left; }
-  .mode .faces { flex: none; width: 34vw; height: auto; margin: 0; }
-  .mode .faces b { font-size: 5vw; margin: 0 1vw; }
-  .mode .avatar { width: 11vw; height: 11vw; }
+  .icon { flex: none; width: 24vw; margin: 0; }
+  .icon svg { display: block; width: 24vw; height: 16vw; }
   .faces .avatar + .avatar { margin-left: -5vw; }
-  .about { flex: 1; padding-left: 3vw; }
+  .about { flex: 1; padding-left: 4vw; }
   .about b { font-size: 7.5vw; margin: 0; }
   .about span { min-height: 0; font-size: 3.7vw; line-height: 1.3; }
   .invite .waiting, .solo .invite .waiting { font-size: 7.4vw; max-width: none; white-space: normal; }
@@ -346,7 +349,10 @@ button:focus { outline: .5vh solid var(--marfim); outline-offset: .6vh; }
   #start .btn { font-size: 4vw; padding: 2.4vw 8vw; margin-top: 3vw; }
   #start .soft { display: none; }
   #start .mico { height: 34vh; }
-  #lobby.solo .mico { height: 24vh; margin-left: -9.5vh; }
+  .lobby.solo { padding-top: 12vw; }
+  #lobby.solo .mico { height: 35vh; }
+  #lobby.solo.long .mico { height: 24vh; }
+  #lobby.solo.empty .mico { height: 49vh; }
   #members { height: 16vw; margin-top: 2vw; }
   .guest .avatar { width: 10vw; height: 10vw; }
   .invite h1, .solo .invite h1 { font-size: 7vw; margin-bottom: 3vw; white-space: nowrap; }

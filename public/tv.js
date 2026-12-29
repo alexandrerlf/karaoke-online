@@ -11,10 +11,13 @@
   var callEnds = 0, armed = null, armTimer = null, offline = false, localNotice = '', shownResult = null;
   var RATINGS = { perfect: 'Perfeito!', great: 'Muito bom!', good: 'Bom!', almost: 'Quase!' };
   var sound = window.TvSound, heardItem = null, soundItem = null, ratingTimer = null;
+  /* Ícones dos modos: um microfone, dois cruzados, dois grupos. */
+  var MIC = '<path d="M20 20l2 23h4l2-23z"/><circle cx="24" cy="13" r="8"/><path d="M16.5 15.5h15"/>';
+  var PAIR = '<circle cx="21" cy="17" r="4.5"/><path d="M14 36v-4a7 7 0 0 1 14 0v4z"/><circle cx="10" cy="20" r="4.5"/><path d="M3 39v-4a7 7 0 0 1 14 0v4z"/>';
   var MODES = [
-    { id: 'free', name: 'Livre', text: 'Cada pessoa canta na ordem da fila.', faces: [[0]] },
-    { id: 'duel', name: 'Duelo', text: 'Duas pessoas, uma música cada. A maior nota vence.', faces: [[2], [7]] },
-    { id: 'teams', name: 'Times', text: 'Dó contra Ré, três músicas para cada. A maior média vence.', faces: [[3, 0], [5, 1]] }
+    { id: 'free', name: 'Livre', text: 'Cada pessoa canta na ordem da fila.', icon: MIC },
+    { id: 'duel', name: 'Duelo', text: 'Duas pessoas, uma música cada. A maior nota vence.', icon: '<g transform="rotate(42 24 27)">' + MIC + '</g><g transform="rotate(-42 24 27)">' + MIC + '</g>' },
+    { id: 'teams', name: 'Times', text: 'Dó contra Ré, três músicas para cada. A maior média vence.', wide: true, icon: PAIR + '<path d="M36 10v32"/><g transform="translate(72 0) scale(-1 1)">' + PAIR + '</g>' }
   ];
   var TEAMS = ['Dó', 'Ré'], shownFinal = null;
   var curtainOpen = false, curtainTimer = null, stageTimer = null, seenMembers = null;
@@ -78,7 +81,7 @@
         save();
         offline = false;
         ['code', 'code2', 'code3'].forEach(function (id) { $(id).textContent = room.code; });
-        ['address', 'address2'].forEach(function (id) { $(id).textContent = location.host + '/entrar'; });
+        ['address', 'address2'].forEach(function (id) { $(id).textContent = location.host + '\u200b/entrar'; }); // quebra antes da barra, não no meio do nome
         $('qr').src = '/qr/' + room.code + '.svg';
       } else if (msg.t === 'state') {
         state = msg.state;
@@ -210,14 +213,11 @@
     var list = $('modeList');
     list.textContent = '';
     MODES.forEach(function (m) {
-      var button = el('button', 'mode', ''), faces = el('span', 'faces', ''), text = el('span', 'about', '');
-      m.faces.forEach(function (group, i) {
-        if (i) faces.appendChild(el('b', 'display', 'x'));
-        group.forEach(function (id) { faces.appendChild(avatar(id)); });
-      });
+      var button = el('button', 'mode', ''), icon = el('span', 'icon', ''), text = el('span', 'about', '');
+      icon.innerHTML = '<svg viewBox="0 0 ' + (m.wide ? 72 : 48) + ' 48" aria-hidden="true">' + m.icon + '</svg>';
       text.appendChild(el('b', 'display', m.name));
       text.appendChild(el('span', '', m.text));
-      button.appendChild(faces);
+      button.appendChild(icon);
       button.appendChild(text);
       button.setAttribute('aria-pressed', String(m.id === state.mode));
       button.onclick = function () { send({ t: 'mode', mode: m.id }); closeModes(); };
@@ -288,7 +288,8 @@
       (state.ranking.length ? 'Quem é a próxima estrela?' : 'O palco é seu');
     $('lobbyTitle').className = state.waiting ? 'waiting' : '';
     $('rankBox').hidden = !state.ranking.length;
-    $('lobby').className = 'screen scene lobby' + (state.ranking.length ? '' : ' solo');
+    $('lobby').className = 'screen scene lobby' + (state.ranking.length ? '' : ' solo') +
+      (state.members.length ? '' : ' empty') + (state.waiting ? ' long' : '');
     var list = $('ranking');
     list.textContent = '';
     state.ranking.slice(0, 6).forEach(function (r, i) {

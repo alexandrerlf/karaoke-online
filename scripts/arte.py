@@ -50,7 +50,7 @@ def cut(name):
 def pose(name):
     out = cut(name)
     if name == 'comemora':
-        logo_head(out)
+        icon_head(out)
     faces(name, out)
     out = out.crop(out.getbbox())
     out = out.resize((round(out.width * 900 / out.height), 900), Image.LANCZOS)
@@ -128,8 +128,8 @@ def faces(name, im):
         card.convert('RGB').resize((200, 200), Image.LANCZOS).save(OUT / f'rosto-{i}.jpg', quality=84, optimize=True)
 
 
-def logo_head(im):
-    """Só a cabeça: vira o "o" de Mico e o ícone."""
+def icon_head(im):
+    """Só a cabeça, para o ícone da aba."""
     a = np.asarray(im).astype(float)
     h, sat, val = hsv(a[..., :3])
     fur = (h > 10) & (h < 54) & (sat > .6) & (val > .38) & (a[..., 3] > 40)
@@ -144,7 +144,6 @@ def logo_head(im):
     out = Image.fromarray(a.astype('uint8'), 'RGBA')
     out = out.crop(out.getchannel('A').point(lambda v: 255 * (v > 40)).getbbox())
     out.thumbnail((360, 360), Image.LANCZOS)
-    out.quantize(256, method=Image.Quantize.FASTOCTREE).save(OUT / 'logo-cabeca.png', optimize=True)
     icon = Image.new('RGBA', (512, 512), '#7a1431')
     d = ImageDraw.Draw(icon)
     for k in range(200, 0, -2):
