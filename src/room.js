@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { CARRY, computeScore, emptyBatch, FRAMES_PER_SEC, NOTE_RANGE, scoreParts } from '../public/scoring.js';
+import { addToTotal, CARRY, computeScore, emptyBatch, FRAMES_PER_SEC, NOTE_RANGE, scoreParts } from '../public/scoring.js';
 import { MODES, plan, startMatch, TEAMS } from './modes.js';
 import { PhraseTracker } from './phrases.js';
 
@@ -183,13 +183,7 @@ export class Room {
     this.phrase = this.#phrases.add({ frames, voiced, tuned, cx, cy, lead, tail }, now - this.#lastBatchAt);
     this.#lastBatchAt = now;
     const b = this.#batch;
-    b.frames += frames;
-    b.voiced += voiced;
-    b.tuned += tuned;
-    b.steady += steady;
-    b.cx += cx;
-    b.cy += cy;
-    for (const [semitone, count] of notes) b.notes[semitone] = (b.notes[semitone] ?? 0) + count;
+    addToTotal(b, { frames, voiced, tuned, steady, cx, cy, lead, tail, notes: Object.fromEntries(notes) });
     this.quality = tuned && frames ? Math.min(1, (Math.hypot(cx, cy) / tuned) * (voiced / frames)) : 0;
     this.score = computeScore(b, (now - this.startedAt) / 1000);
     return true;

@@ -61,8 +61,8 @@ test('som constante de fundo deixa de contar como voz', () => {
 });
 
 test('o detalhe explica a nota', () => {
-  // concentração 0,34 -> afinação 0,4; 63 de 175 quadros -> constância 0,8; 3 semitons -> variedade 0,5
-  const batch = { frames: 1000, voiced: 175, tuned: 100, steady: 63, cx: 34, cy: 0, notes: { 60: 30, 62: 20, 64: 8, 65: 5 } };
+  // concentração 0,35 -> afinação 0,4; 63 de 175 quadros -> constância 0,8; 3 semitons -> variedade 0,5
+  const batch = { frames: 1000, voiced: 175, tuned: 100, steady: 63, cx: 35, cy: 0, notes: { 60: 30, 62: 20, 64: 8, 65: 5 } };
   assert.deepEqual(scoreParts(batch, 50), { tune: 40, steadiness: 80, variety: 50, participation: 50 });
   assert.equal(computeScore(batch, 50), Math.round(50 * (0.1 + 0.9 * 0.4 * (0.65 + 0.35 * 0.8)) * 0.7));
   assert.deepEqual(scoreParts(emptyBatch(), 5), { tune: 0, steadiness: 0, variety: 0, participation: 0 });

@@ -1,5 +1,5 @@
 // Vozes sintéticas compartilhadas pelos testes da nota. Tudo com semente fixa.
-import { VoiceMeter } from '../public/scoring.js';
+import { addToTotal, emptyBatch, VoiceMeter } from '../public/scoring.js';
 
 export const SR = 48000;
 export const N = 2048;
@@ -30,6 +30,19 @@ export function sing(seconds, noteAt) {
   const meter = new VoiceMeter();
   for (const frame of frames(seconds, noteAt)) meter.push(frame, SR);
   return meter.take();
+}
+
+/** Como na sala: o celular manda um lote a cada meio segundo e o servidor soma. */
+export function perform(seconds, noteAt) {
+  const meter = new VoiceMeter();
+  const total = emptyBatch();
+  let n = 0;
+  for (const frame of frames(seconds, noteAt)) {
+    meter.push(frame, SR);
+    if (++n % 10 === 0) addToTotal(total, meter.take());
+  }
+  addToTotal(total, meter.take());
+  return total;
 }
 
 const vibrato = (cents, rate = 5.5) => (t) => (cents / 100) * Math.sin(2 * Math.PI * rate * t);

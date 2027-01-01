@@ -13,13 +13,17 @@ export const TUNING = {
   attack: 3, // quadros iniciais ignorados nas notas longas (escorregada)
   steadyDelta: 0.35, // variação máxima do centro numa nota sustentada
   steadyRun: 2, // quadros seguidos para contar como sustentada
+  // Afinação medida por trechos: quem muda de tom aos poucos não perde a nota
+  tuneBlock: 100, // quadros afinados por trecho (5 s)
   // Transformar contadores em partes de 0 a 1
-  tuneFloor: 0.1, // concentração que poucas notas ao acaso já alcançam
-  tuneFull: 0.7,
+  tuneFloor: 0.18, // concentração que poucas notas ao acaso já alcançam
+  tuneFull: 0.6,
   steadyFull: 0.45,
   semitoneFrames: 6, // quadros sustentados para um semitom contar na variedade
   varietyFull: 5, // semitons distintos para variedade cheia
-  participationFull: 0.35, // há introdução, solos e pausas
+  participationFull: 0.35, // entre os versos ainda há pausas curtas
+  pauseMax: 40, // quadros (2 s): o silêncio além disso é solo ou introdução e não conta
+  presenceFull: 0.15, // parte da música inteira que é preciso cantar
   // Pesos: quanto vale só cantar, e quanto constância e variedade seguram a nota
   base: 0.1,
   steadyWeight: 0.35,
@@ -28,7 +32,7 @@ export const TUNING = {
   phraseGap: 12, // quadros de silêncio que encerram a frase (600 ms)
   phraseMax: 120, // duração máxima (6 s)
   phraseMin: 20, // voz mínima para a frase contar (1 s)
-  ratings: { perfect: 0.88, great: 0.7, good: 0.45 }, // concentração mínima
+  ratings: { perfect: 0.85, great: 0.6, good: 0.35 }, // concentração mínima
 };
 
 const MIN_HZ = 70;
@@ -73,6 +77,24 @@ export function detectPitch(buf, sampleRate) {
  */
 export function emptyBatch() {
   return { frames: 0, voiced: 0, tuned: 0, steady: 0, cx: 0, cy: 0, lead: 0, tail: 0, notes: {} };
+}
+
+/** Soma um lote ao total da música: desconta pausas longas e fecha um trecho de afinação a cada tuneBlock quadros. */
+export function addToTotal(total, batch) {
+  const before = total.quiet ?? 0;
+  const after = before + batch.lead;
+  const long = (quiet) => Math.max(0, quiet - TUNING.pauseMax);
+  total.idle = (total.idle ?? 0) + long(after) - long(before);
+  total.quiet = batch.voiced ? batch.tail : after;
+  for (const key of ['frames', 'voiced', 'tuned', 'steady', 'cx', 'cy']) total[key] += batch[key];
+  for (const [semitone, count] of Object.entries(batch.notes)) {
+    total.notes[semitone] = (total.notes[semitone] ?? 0) + count;
+  }
+  if (total.tuned < TUNING.tuneBlock) return;
+  // tuned, cx e cy passam a contar só o trecho aberto.
+  total.focused = (total.focused ?? 0) + Math.hypot(total.cx, total.cy);
+  total.closed = (total.closed ?? 0) + total.tuned;
+  total.tuned = total.cx = total.cy = 0;
 }
 
 const middle = (notes) => (Math.max(...notes) + Math.min(...notes)) / 2;
@@ -197,15 +219,17 @@ const clamp = (x) => Math.min(1, Math.max(0, x));
 function measure(b, elapsedSec) {
   if (!b.voiced) return { tune: 0, steadiness: 0, variety: 0, participation: 0 };
   const t = TUNING;
-  const focus = b.tuned ? Math.hypot(b.cx, b.cy) / b.tuned : 0;
+  // O trecho aberto só vale enquanto não há um inteiro: trechos curtos parecem afinados por acaso.
+  const focus = b.closed ? b.focused / b.closed : b.tuned ? Math.hypot(b.cx, b.cy) / b.tuned : 0;
   const semitones = Object.values(b.notes).filter((frames) => frames >= t.semitoneFrames).length;
-  // O tempo decorrido impede nota alta com só alguns segundos enviados.
-  const frames = Math.max(b.frames, elapsedSec * FRAMES_PER_SEC * 0.5, 1);
+  // Solo e introdução não contam contra quem canta, mas a presença impede nota alta com só um trecho.
+  const singable = Math.max(b.frames - (b.idle ?? 0), 1);
+  const presence = clamp(b.voiced / Math.max(b.frames, elapsedSec * FRAMES_PER_SEC, 1) / t.presenceFull);
   return {
     tune: clamp((focus - t.tuneFloor) / (t.tuneFull - t.tuneFloor)),
     steadiness: clamp(b.steady / b.voiced / t.steadyFull),
     variety: clamp((semitones - 1) / (t.varietyFull - 1)),
-    participation: clamp(b.voiced / frames / t.participationFull),
+    participation: clamp(b.voiced / singable / t.participationFull) * presence,
   };
 }
 

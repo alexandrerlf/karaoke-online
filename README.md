@@ -37,10 +37,10 @@ fechada, ele pode desligar e as salas se perdem.
 O celular mede o tom da voz 20 vezes por segundo, agrupa em notas e envia só
 contadores. O servidor calcula quatro partes, mostradas no resultado:
 
-- **Afinação:** se as notas caem em cheio ou "entre" uma e outra, mesmo que o vídeo esteja em outro tom. Vibrato e a escorregada no começo da nota não atrapalham.
+- **Afinação:** se as notas caem em cheio ou "entre" uma e outra, mesmo que o vídeo esteja em outro tom. Vibrato e a escorregada no começo da nota não atrapalham. É medida em trechos de 5 s de canto, para quem muda de tom aos poucos não perder a nota.
 - **Constância:** quanto da voz são notas sustentadas.
 - **Variedade:** quantas notas diferentes apareceram; cinco já valem o máximo. Cantarolar uma nota só fica perto de 40.
-- **Participação:** quanto da música foi cantado; 35% já vale o máximo.
+- **Participação:** quanto dos trechos cantáveis foi cantado; 35% já vale o máximo. Silêncio além de 2 s (solo, introdução) não conta, mas é preciso cantar ao menos 15% da música inteira para a parte valer cheia.
 
 `100 x participação x (0,1 + 0,9 x afinação x (0,65 + 0,35 x constância)) x (0,4 + 0,6 x variedade)`
 
