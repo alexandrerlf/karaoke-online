@@ -37,7 +37,7 @@ fechada, ele pode desligar e as salas se perdem.
 O celular mede o tom da voz 20 vezes por segundo, agrupa em notas e envia só
 contadores. O servidor calcula quatro partes, mostradas no resultado:
 
-- **Afinação:** se as notas caem em cheio ou "entre" uma e outra, mesmo que o vídeo esteja em outro tom. Vibrato e a escorregada no começo da nota não atrapalham. É medida em trechos de 5 s de canto, para quem muda de tom aos poucos não perder a nota.
+- **Afinação:** até metade vem de sustentar notas firmes (o que a fala não faz) e o resto de acertá-las em cheio, e não "entre" uma e outra, mesmo que o vídeo esteja em outro tom. É medida em trechos de 5 s de canto, para quem muda de tom aos poucos não perder a nota. Vibrato e a escorregada no começo da nota não atrapalham.
 - **Constância:** quanto da voz são notas sustentadas.
 - **Variedade:** quantas notas diferentes apareceram; cinco já valem o máximo. Cantarolar uma nota só fica perto de 40.
 - **Participação:** quanto dos trechos cantáveis foi cantado; 35% já vale o máximo. Silêncio além de 2 s (solo, introdução) não conta, mas é preciso cantar ao menos 15% da música inteira para a parte valer cheia.
@@ -46,8 +46,8 @@ contadores. O servidor calcula quatro partes, mostradas no resultado:
 
 O YouTube não informa a melodia, então **a nota não verifica se você cantou a
 música certa**. Por isso também não há como separar quem desafina muito (cerca
-de 30 cents por nota ou mais) de quem chuta notas, e músicas com notas muito
-rápidas e emendadas saem com nota injustamente baixa. O som da TV captado pelo
+de 30 cents por nota ou mais) de quem canta notas firmes ao acaso: os dois ficam
+perto de 60. Músicas com sílabas muito rápidas saem com nota mais baixa. O som da TV captado pelo
 celular é descontado por um limite de volume; o celular perto da boca ajuda muito.
 
 Durante a música, cada frase (até 600 ms de silêncio ou 6 s de canto) recebe

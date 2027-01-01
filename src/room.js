@@ -180,7 +180,7 @@ export class Room {
     if (Math.hypot(cx, cy) > tuned + 0.01) return false;
     const notes = readNotes(raw.notes, steady);
     if (!notes) return false;
-    this.phrase = this.#phrases.add({ frames, voiced, tuned, cx, cy, lead, tail }, now - this.#lastBatchAt);
+    this.phrase = this.#phrases.add({ frames, voiced, tuned, steady, cx, cy, lead, tail }, now - this.#lastBatchAt);
     this.#lastBatchAt = now;
     const b = this.#batch;
     addToTotal(b, { frames, voiced, tuned, steady, cx, cy, lead, tail, notes: Object.fromEntries(notes) });

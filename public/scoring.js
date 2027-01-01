@@ -18,6 +18,11 @@ export const TUNING = {
   // Transformar contadores em partes de 0 a 1
   tuneFloor: 0.18, // concentração que poucas notas ao acaso já alcançam
   tuneFull: 0.6,
+  // Gente comum erra a grade de semitons quase como quem canta ao acaso. Por isso
+  // até metade da afinação vem da firmeza: voz em notas sustentadas, o que a fala não tem.
+  firmWeight: 0.5,
+  firmFloor: 0.42, // a fala fica por aqui
+  firmFull: 0.6,
   steadyFull: 0.45,
   semitoneFrames: 6, // quadros sustentados para um semitom contar na variedade
   varietyFull: 5, // semitons distintos para variedade cheia
@@ -32,7 +37,7 @@ export const TUNING = {
   phraseGap: 12, // quadros de silêncio que encerram a frase (600 ms)
   phraseMax: 120, // duração máxima (6 s)
   phraseMin: 20, // voz mínima para a frase contar (1 s)
-  ratings: { perfect: 0.85, great: 0.6, good: 0.35 }, // concentração mínima
+  ratings: { perfect: 0.85, great: 0.7, good: 0.4 }, // afinação mínima
 };
 
 const MIN_HZ = 70;
@@ -215,6 +220,14 @@ export class VoiceMeter {
 
 const clamp = (x) => Math.min(1, Math.max(0, x));
 
+/** Afinação de 0 a 1: notas firmes e perto do centro de um semitom. */
+export function tuning(focus, steady, voiced) {
+  const t = TUNING;
+  const exact = clamp((focus - t.tuneFloor) / (t.tuneFull - t.tuneFloor));
+  const firm = clamp((steady / voiced - t.firmFloor) / (t.firmFull - t.firmFloor));
+  return exact + (1 - exact) * t.firmWeight * firm; // acertar em cheio já basta
+}
+
 /** As quatro partes da nota, cada uma de 0 a 1. */
 function measure(b, elapsedSec) {
   if (!b.voiced) return { tune: 0, steadiness: 0, variety: 0, participation: 0 };
@@ -226,7 +239,7 @@ function measure(b, elapsedSec) {
   const singable = Math.max(b.frames - (b.idle ?? 0), 1);
   const presence = clamp(b.voiced / Math.max(b.frames, elapsedSec * FRAMES_PER_SEC, 1) / t.presenceFull);
   return {
-    tune: clamp((focus - t.tuneFloor) / (t.tuneFull - t.tuneFloor)),
+    tune: tuning(focus, b.steady, b.voiced),
     steadiness: clamp(b.steady / b.voiced / t.steadyFull),
     variety: clamp((semitones - 1) / (t.varietyFull - 1)),
     participation: clamp(b.voiced / singable / t.participationFull) * presence,

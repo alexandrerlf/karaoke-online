@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { computeScore } from '../public/scoring.js';
-import { melody, perform, sing } from './voices.js';
+import { human, melody, perform, sing } from './voices.js';
 
 const SEC = 60;
 const score = (voice) => computeScore(perform(SEC, voice), SEC);
@@ -41,6 +41,14 @@ test('a nota não desce no solo nem com introdução longa', () => {
   const solo = (t) => (t > 15 && t < 40 ? tune(t) : null); // 15 s de introdução e 20 s de solo
   assert.equal(score(solo), computeScore(perform(40, solo), 40));
   assert.ok(score(solo) >= 90, String(score(solo)));
+});
+
+test('gente comum passa de 50, e errar menos vale mais', () => {
+  for (const seed of [1, 2, 3]) {
+    const [good, fair] = [0.1, 0.3].map((error) => score(human(seed, error)));
+    assert.ok(fair >= 50, `semente ${seed}: ${fair}`);
+    assert.ok(good >= fair + 15, `semente ${seed}: ${good} e ${fair}`);
+  }
 });
 
 test('notas vizinhas emendadas continuam afinadas', () => {
