@@ -172,11 +172,15 @@ class NoteTracker {
 /** Quanto um lote pode trazer de notas que começaram no lote anterior. */
 export const CARRY = { tuned: TUNING.attack, steady: TUNING.steadyRun - 1 };
 
-const MIN_LEVEL = 0.01;
+const MIN_LEVEL = 0.006;
+const GATE = 1.5; // quantas vezes acima do som de fundo
+const MAX_MISSES = 1; // quadro sem tom que não encerra a nota (50 ms)
 const MAX_GATE = 0.08;
 const FLOOR_FRAMES = 300; // ~15 s
 
 export class VoiceMeter {
+  background = 0; // som de fundo em relação à voz, de 0 a 1
+  #misses = 0;
   #levels = [];
   #tracker = new NoteTracker();
   #batch = emptyBatch();
@@ -193,18 +197,20 @@ export class VoiceMeter {
     // Sem histórico suficiente ainda não dá para separar voz de fundo.
     const gate = this.#levels.length < 20
       ? MIN_LEVEL
-      : Math.min(MAX_GATE, Math.max(MIN_LEVEL, floor * 2));
+      : Math.min(MAX_GATE, Math.max(MIN_LEVEL, floor * GATE));
+    this.background = floor / (sorted[Math.floor(sorted.length * 0.9)] || 1);
 
     const batch = this.#batch;
     batch.frames++;
     const hz = level >= gate ? detectPitch(buf, sampleRate) : null;
     if (!hz) {
-      this.#tracker.end(batch);
+      if (++this.#misses > MAX_MISSES) this.#tracker.end(batch);
       if (!batch.voiced) batch.lead++;
       batch.tail++;
       return { level, voiced: false };
     }
     batch.voiced++;
+    this.#misses = 0;
     batch.tail = 0;
     this.#tracker.push(69 + 12 * Math.log2(hz / 440), batch);
     return { level, voiced: true };

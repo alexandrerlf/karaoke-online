@@ -48,7 +48,9 @@ O YouTube não informa a melodia, então **a nota não verifica se você cantou 
 música certa**. Por isso também não há como separar quem desafina muito (cerca
 de 30 cents por nota ou mais) de quem canta notas firmes ao acaso: os dois ficam
 perto de 60. Músicas com sílabas muito rápidas saem com nota mais baixa. O som da TV captado pelo
-celular é descontado por um limite de volume; o celular perto da boca ajuda muito.
+celular é reduzido por um filtro (200 a 1500 Hz) e por um limite de volume; o celular
+perto da boca ajuda muito. A linha "Escuta do celular", no resultado, mostra quanto
+ele ouviu de voz, de notas firmes e de som de fundo.
 
 Durante a música, cada frase (até 600 ms de silêncio ou 6 s de canto) recebe
 Perfeito, Muito bom, Bom ou Quase, conforme a afinação. Perfeito e Muito bom

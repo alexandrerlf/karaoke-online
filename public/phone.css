@@ -127,6 +127,7 @@ nav [aria-current] { color: var(--luz); }
 #parts dt { flex: 1; font-weight: 700; line-height: 1.25; }
 #parts small { display: block; font-weight: 400; font-size: .875rem; color: var(--po); }
 #parts dd { font-weight: 700; font-size: 1.25rem; }
+#heard { font-size: .8125rem; color: var(--po); }
 #finalStars { font-size: 2.25rem; line-height: 1; }
 @media (prefers-reduced-motion: reduce) { .micBtn, #toast, #fan.hop { animation: none; } #ring, #halo, .micBtn, .micBtn::after { transition: none; } }
 

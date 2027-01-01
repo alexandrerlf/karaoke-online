@@ -167,6 +167,7 @@ function render() {
 
   const cur = state.current;
   if (screen === 'turn') {
+    resetHeard();
     $('turnTitle').textContent = cur.title;
     art($('turnArt'), cur.videoId);
   }
@@ -190,6 +191,12 @@ function render() {
     }
     $('finalStars').innerHTML = Array.from({ length: 5 }, (_, i) =>
       `<svg viewBox="0 0 24 24" class="${state.score >= i * 20 + 10 ? 'on' : ''}"><path d="${STAR}"/></svg>`).join('');
+  }
+  if (screen === 'result') {
+    const percent = (part, all) => `${Math.round((100 * part) / (all || 1))}%`;
+    $('heard').hidden = !heard.frames;
+    $('heard').textContent = `Escuta do celular: voz ${percent(heard.voiced, heard.frames)}, `
+      + `notas firmes ${percent(heard.steady, heard.voiced)}, som de fundo ${percent(heard.background, heard.frames)}`;
   }
   if (screen === 'home') renderHome(cur);
 }
@@ -390,6 +397,11 @@ $('ideas').append(...IDEAS.map((idea) => {
 }));
 
 /* Microfone: o som é analisado aqui e descartado; só contadores saem do aparelho. */
+// Como o celular ouviu a última música, para explicar a nota.
+let heard = null;
+const resetHeard = () => { heard = { frames: 0, voiced: 0, steady: 0, background: 0 }; };
+resetHeard();
+
 async function startMic() {
   if (mic || micBusy) return Boolean(mic);
   if (!navigator.mediaDevices?.getUserMedia) {
@@ -407,7 +419,15 @@ async function startMic() {
     const analyser = context.createAnalyser();
     analyser.fftSize = 2048;
     const source = context.createMediaStreamSource(stream);
-    source.connect(analyser);
+    // Tira o grave e os pratos da música da TV, que escondem a voz.
+    let node = source;
+    for (const [type, hz] of [['highpass', 200], ['highpass', 200], ['lowpass', 1500]]) {
+      const filter = context.createBiquadFilter();
+      filter.type = type;
+      filter.frequency.value = hz;
+      node = node.connect(filter);
+    }
+    node.connect(analyser);
     mic = { context, stream, source, analyser, meter: new VoiceMeter(), buf: new Float32Array(2048) };
     mic.timer = setInterval(listen, 1000 / FRAMES_PER_SEC);
     stream.getAudioTracks()[0].onended = () => {
@@ -444,7 +464,12 @@ function listen() {
   if (mic.frames < 10 && mic.quiet !== TUNING.phraseGap) return;
   mic.frames = 0;
   const batch = mic.meter.take();
-  if (state?.phase === 'playing' && state.started) send({ t: 'batch', batch });
+  if (state?.phase !== 'playing' || !state.started) return;
+  send({ t: 'batch', batch });
+  heard.frames += batch.frames;
+  heard.voiced += batch.voiced;
+  heard.steady += batch.steady;
+  heard.background += mic.meter.background * batch.frames;
 }
 
 function stopMic() {
