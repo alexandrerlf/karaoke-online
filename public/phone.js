@@ -13,6 +13,8 @@ let micBusy = false;
 let pendingAdd = null;
 let canSearch = false;
 let seenResult = null; // resultado que a pessoa já fechou
+let review = null; // nota do ranking aberta, pelo id
+let rankScroll = 0;
 
 const FACES = ['laranja', 'rosa', 'azul', 'amarelo', 'verde-água', 'roxo', 'branco', 'vermelho', 'verde', 'cinza', 'laranja de paletó azul', 'marrom'];
 const STAR = 'M12 2l3 6.6 7 .8-5.2 4.9 1.4 7.1L12 17.9 5.8 21.4l1.4-7.1L2 9.4l7-.8z';
@@ -156,10 +158,13 @@ function showPhrase(rating, combo) {
 function render() {
   const mine = me && state?.current?.singerId === me.id;
   const phase = state?.phase;
+  const onStage = mine && (['calling', 'playing'].includes(phase) || (phase === 'result' && seenResult !== state.current.id));
+  if (onStage) review = null; // a vez de cantar e a própria nota vêm antes
+  const past = state?.ranking.find((r) => r.id === review);
   const screen = !me || !state ? 'join'
     : mine && phase === 'calling' ? 'turn'
     : mine && phase === 'playing' ? 'singing'
-    : mine && phase === 'result' && seenResult !== state.current.id ? 'result' : 'home';
+    : onStage || past ? 'result' : 'home';
   if ($(screen).hidden && screen === 'turn') navigator.vibrate?.([200, 100, 200]);
   for (const id of ['join', 'home', 'turn', 'singing', 'result']) $(id).hidden = id !== screen;
   if (screen !== 'singing' && screen !== 'turn') stopMic();
@@ -178,27 +183,58 @@ function render() {
     $('hint').textContent = !mic ? 'O microfone está desligado.'
       : state.started ? 'Cante perto do celular!' : 'Olhe para a TV: a música já vai começar.';
   }
-  if (screen === 'result') {
-    $('final').textContent = state.score;
-    pose($('finalMico'), state.score >= 75 ? 'comemora' : state.score >= 40 ? 'anuncia' : 'consola');
-    $('bestCombo').textContent = `Maior combo: ${state.bestCombo}`;
-    $('bestCombo').hidden = state.bestCombo < 2;
-    $('parts').hidden = !state.parts;
-    for (const [id, key] of [['partTune', 'tune'], ['partSteady', 'steadiness'], ['partVariety', 'variety'], ['partVoice', 'participation']]) {
-      const value = state.parts?.[key] ?? 0;
-      $(id).textContent = value;
-      $(id).parentElement.style.setProperty('--n', `${value}%`);
-    }
-    $('finalStars').innerHTML = Array.from({ length: 5 }, (_, i) =>
-      `<svg viewBox="0 0 24 24" class="${state.score >= i * 20 + 10 ? 'on' : ''}"><path d="${STAR}"/></svg>`).join('');
-  }
-  if (screen === 'result') {
-    const percent = (part, all) => `${Math.round((100 * part) / (all || 1))}%`;
-    $('heard').hidden = !heard.frames;
-    $('heard').textContent = `Escuta do celular: voz ${percent(heard.voiced, heard.frames)}, `
-      + `notas firmes ${percent(heard.steady, heard.voiced)}, som de fundo ${percent(heard.background, heard.frames)}`;
-  }
+  if (screen === 'result') renderResult(past);
   if (screen === 'home') renderHome(cur);
+}
+
+/** Botão invisível sobre a linha do ranking: toca em qualquer ponto e abre a nota. */
+function openButton(entry) {
+  const button = el('button', 'open');
+  button.type = 'button';
+  button.setAttribute('aria-label', `Ver a nota de ${entry.singer}: ${entry.score} em ${entry.title}`);
+  button.onclick = () => {
+    review = entry.id;
+    rankScroll = scrollY;
+    history.pushState({ review }, ''); // o Voltar do celular fecha a nota, sem sair da sala
+    render();
+    scrollTo(0, 0);
+    $('again').focus({ preventScroll: true });
+  };
+  return button;
+}
+function closeReview() {
+  if (!review) return;
+  const index = state?.ranking.findIndex((r) => r.id === review) ?? -1;
+  review = null;
+  render();
+  scrollTo(0, rankScroll);
+  $('ranking').querySelectorAll('.open')[index]?.focus({ preventScroll: true });
+}
+addEventListener('popstate', closeReview);
+
+/** A tela da nota: a que acabou de sair ou, com past, a de alguém do ranking. */
+function renderResult(past) {
+  const result = past ?? state;
+  $('finalWho').textContent = past ? `Nota de ${past.singer}` : 'Sua nota';
+  $('finalSong').hidden = !past;
+  $('finalSong').textContent = past?.title ?? '';
+  $('again').textContent = past ? 'Voltar ao ranking' : 'Escolher outra música';
+  $('final').textContent = result.score;
+  pose($('finalMico'), result.score >= 75 ? 'comemora' : result.score >= 40 ? 'anuncia' : 'consola');
+  $('bestCombo').textContent = `Maior combo: ${result.bestCombo}`;
+  $('bestCombo').hidden = result.bestCombo < 2;
+  $('parts').hidden = !result.parts;
+  for (const [id, key] of [['partTune', 'tune'], ['partSteady', 'steadiness'], ['partVariety', 'variety'], ['partVoice', 'participation']]) {
+    const value = result.parts?.[key] ?? 0;
+    $(id).textContent = value;
+    $(id).parentElement.style.setProperty('--n', `${value}%`);
+  }
+  $('finalStars').innerHTML = Array.from({ length: 5 }, (_, i) =>
+    `<svg viewBox="0 0 24 24" class="${result.score >= i * 20 + 10 ? 'on' : ''}"><path d="${STAR}"/></svg>`).join('');
+  const percent = (part, all) => `${Math.round((100 * part) / (all || 1))}%`;
+  $('heard').hidden = Boolean(past) || !heard.frames;
+  $('heard').textContent = `Escuta do celular: voz ${percent(heard.voiced, heard.frames)}, `
+    + `notas firmes ${percent(heard.steady, heard.voiced)}, som de fundo ${percent(heard.background, heard.frames)}`;
 }
 
 function row({ videoId, title, detail, tag, lead, tail }) {
@@ -245,7 +281,7 @@ function renderHome(cur) {
     title: r.singer,
     detail: r.title,
     lead: [el('span', 'pos display', String(i + 1)), avatar(r.avatar)],
-    tail: [el('span', 'pts display', String(r.score))],
+    tail: [el('span', 'pts display', String(r.score)), openButton(r)],
   })));
   if (!state.ranking.length) $('ranking').append(el('li', 'empty', 'As notas aparecem aqui depois da primeira música.'));
 }
@@ -496,6 +532,7 @@ document.addEventListener('visibilitychange', () => {
 
 /* Botões */
 $('again').onclick = () => {
+  if (review) return history.back();
   seenResult = state?.current?.id ?? null;
   $('q').value = '';
   $('q').oninput();

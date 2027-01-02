@@ -267,7 +267,7 @@ export class Room {
     this.#phrases.finish();
     this.parts = scoreParts(this.#batch, elapsedSec);
     const { id, singer, avatar, title } = this.current;
-    this.ranking = [...this.ranking, { id, singer, avatar, title, score: this.score }]
+    this.ranking = [...this.ranking, { id, singer, avatar, title, score: this.score, parts: this.parts, bestCombo: this.#phrases.best }]
       .sort((a, b) => b.score - a.score)
       .slice(0, 10);
     if (this.match?.turn != null) this.match.record(this.score);

@@ -90,6 +90,10 @@ button:active, a.primary:active { transform: scale(.97); }
 .row > button:disabled { background: none; color: var(--luz); padding: 0; }
 .row .pos { width: 1.3rem; font-size: 1.5rem; color: var(--po); }
 .row .pts { font-size: 1.75rem; color: var(--luz); }
+#ranking .row { position: relative; }
+#ranking .row::after { content: ''; flex: none; width: .55rem; height: .55rem; margin: 0 .25rem 0 -.1rem; border: solid var(--po); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.row > button.open { position: absolute; inset: 0 -.6rem; border-radius: 1rem; background: none; }
+.row > button.open:active { transform: none; background: rgba(255,244,232,.1); }
 .empty { color: var(--po); }
 nav { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; background: var(--coxia); padding: .4rem 1rem calc(.4rem + env(safe-area-inset-bottom)); }
 nav button { position: relative; flex: 1; max-width: 9rem; padding: .35rem; font-size: .8125rem; color: var(--po); }
@@ -119,6 +123,9 @@ nav [aria-current] { color: var(--luz); }
 #verdict { min-height: 1.1em; font-size: 1.75rem; color: var(--luz); }
 .finalRow { display: flex; align-items: center; justify-content: center; gap: .5rem; }
 #result { gap: 1rem; }
+#finalWho { overflow-wrap: anywhere; }
+#finalSong { margin-top: -.6rem; color: var(--po); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#finalSong[hidden] { display: none; }
 #finalMico { height: 10.5rem; width: auto; margin-block: -.5rem; }
 .full #final { font-size: 8.5rem; line-height: 1; color: var(--luz); }
 #parts { width: 100%; text-align: left; background: rgba(26,7,17,.6); border-radius: 1.5rem; padding: .5rem 1.25rem; }
@@ -147,3 +154,7 @@ nav [aria-current] { color: var(--luz); }
   #live { font-size: 4rem; }
 }
 #turnTitle { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-height: 680px) {
+  #finalMico { height: 5.5rem; }
+  .full #final { font-size: 5.25rem; }
+}

@@ -29,6 +29,8 @@ test('do pedido ao ranking e à próxima pessoa', () => {
   assert.equal(room.phase, 'result');
   assert.equal(room.ranking[0].singer, 'Ana');
   assert.ok(room.ranking[0].score > 80);
+  assert.deepEqual(room.ranking[0].parts, room.parts, 'o detalhe fica guardado para abrir no ranking');
+  assert.equal(room.ranking[0].bestCombo, room.publicState(0).bestCombo);
   assert.deepEqual(Object.keys(room.publicState(0).parts), ['tune', 'steadiness', 'variety', 'participation']);
   room.tick(31_000 + RESULT_MS);
   assert.equal(room.current.singer, 'Bia');

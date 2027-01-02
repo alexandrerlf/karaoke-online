@@ -52,6 +52,8 @@ celular é reduzido por um filtro (200 a 1500 Hz) e por um limite de volume; o c
 perto da boca ajuda muito. A linha "Escuta do celular", no resultado, mostra quanto
 ele ouviu de voz, de notas firmes e de som de fundo.
 
+No celular, tocar em alguém no ranking abre esse mesmo detalhe daquela música.
+
 Durante a música, cada frase (até 600 ms de silêncio ou 6 s de canto) recebe
 Perfeito, Muito bom, Bom ou Quase, conforme a afinação. Perfeito e Muito bom
 somam no combo, Bom mantém e Quase zera. O combo não muda a nota.
